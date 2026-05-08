@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Canteen Dashboard | HIT</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        canteen: { 500: '#f97316', 600: '#ea580c' }, // Orange theme
+                        navy: { 800: '#0f172a', 900: '#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body
+    class="bg-navy-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-canteen-500 selection:text-white">
+    <script>
+            // AUTH GUARD: canteen or admin only
+            (function () {
+                const tok = sessionStorage.getItem('ADMIN_TOKEN');
+                const role = sessionStorage.getItem('ADMIN_ROLE');
+                if (!tok || (role !== 'canteen' && role !== 'admin')) {
+                    window.location.replace('admin-login.html');
+                }
+            })();
+    </script>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-50 bg-navy-900/80 backdrop-blur-md border-b border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div
+                    class="h-10 w-10 rounded-xl bg-gradient-to-br from-canteen-500 to-red-600 flex items-center justify-center shadow-lg shadow-canteen-500/20">
+                    <i class="fas fa-hamburger text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-heading font-bold text-lg leading-tight text-white tracking-wide">
+                        Canteen Services
+                    </h1>
+                    <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Menu Management</span>
+                </div>
+            </div>
+
+            <button onclick="logout()"
+                class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700 hover:border-red-500/50 hover:text-red-400">
+                <i class="fas fa-sign-out-alt"></i> <span class="hidden sm:inline">Terminate Session</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Container -->
+    <div id="toast-container"
+        class="fixed top-24 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm pointer-events-none">
+    </div>
+
+    <!-- Main Grid -->
+    <main
+        class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
+
+        <!-- Left Controls (Forms) -->
+        <div class="lg:col-span-4 space-y-6">
+
+            <!-- Add Meal Card -->
+            <div
+                class="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl relative overflow-hidden group">
+                <div
+                    class="absolute inset-0 bg-gradient-to-br from-canteen-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                </div>
+                <h2
+                    class="font-heading font-bold text-lg text-white mb-5 flex items-center gap-2 border-b border-slate-700/50 pb-3">
+                    <i class="fas fa-plus-circle text-canteen-500"></i> Add New Meal
+                </h2>
+
+                <div class="space-y-4 relative z-10">
+                    <input id="mealName" placeholder="Meal Name (e.g. Sadza & Beef)"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-canteen-500 transition-all">
+
+                    <div class="relative">
+                        <span class="absolute left-3 top-2.5 text-slate-500 text-sm">$</span>
+                        <input id="mealPrice" type="number" step="0.50" placeholder="Price"
+                            class="w-full pl-8 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-canteen-500 transition-all">
+                    </div>
+
+                    <div class="relative">
+                        <label class="block text-xs text-slate-400 mb-1 ml-1" for="mealImage">Meal Image</label>
+                        <input id="mealImage" type="file" accept="image/*"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-400 file:mr-4 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-canteen-500 file:text-white hover:file:bg-canteen-600 transition-all cursor-pointer">
+                    </div>
+
+                    <button onclick="addMeal()"
+                        class="w-full bg-canteen-600 hover:bg-canteen-500 text-white font-medium py-2.5 px-4 rounded-xl transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-canteen-500 shadow-lg shadow-canteen-500/20 flex items-center justify-center gap-2 mt-2">
+                        <i class="fas fa-cloud-upload-alt"></i> Publish to Menu
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Content (Database) -->
+        <div class="lg:col-span-8">
+            <div
+                class="bg-slate-800/30 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl h-full flex flex-col">
+
+                <div class="flex justify-between items-center mb-6 border-b border-slate-700/50 pb-4">
+                    <h2 class="font-heading font-bold text-lg text-white flex items-center gap-2">
+                        <i class="fas fa-list text-canteen-400"></i> Active Menu Items
+                    </h2>
+                    <div class="flex gap-2">
+                        <button onclick="exportToPDF()"
+                            class="text-xs font-semibold text-slate-300 hover:text-white transition-colors flex items-center gap-1 bg-slate-700 hover:bg-canteen-500 px-3 py-1.5 rounded-lg border border-slate-600">
+                            <i class="fas fa-file-pdf"></i> Export Menu
+                        </button>
+                        <button onclick="loadMeals()"
+                            class="text-xs font-semibold text-slate-300 hover:text-white transition-colors flex items-center gap-1 bg-slate-700 hover:bg-canteen-500 px-3 py-1.5 rounded-lg border border-slate-600">
+                            <i class="fas fa-sync-alt"></i> Refresh Menu
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Custom Table Look (via Grid) -->
+                <div id="printArea" class="w-full relative">
+                    <div
+                        class="mb-3 px-4 hidden sm:grid grid-cols-12 gap-4 text-xs font-semibold text-slate-400 uppercase tracking-wider items-center text-center">
+                        <div class="col-span-2">Image</div>
+                        <div class="col-span-5 text-left">Meal Name</div>
+                        <div class="col-span-2">Price</div>
+                        <div class="col-span-3 text-right">Actions</div>
+                    </div>
+
+                    <div
+                        class="flex-grow bg-slate-900/40 rounded-xl border border-slate-800 p-2 overflow-y-auto max-h-[600px] scrollbar-hide">
+                        <ul id="mealList" class="space-y-2">
+                            <li class="p-8 text-center text-slate-500 text-sm">
+                                <i class="fas fa-spinner fa-spin text-2xl mb-3 block"></i> Fetching records...
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return alert(message);
+            const toast = document.createElement('div');
+            const isError = type === 'error';
+            const isSuccess = type === 'success';
+
+            let colorClass = 'bg-blue-500/10 border-blue-500/50 text-blue-200';
+            let iconClass = 'fa-info-circle text-blue-400';
+            if (isSuccess) {
+                colorClass = 'bg-green-500/10 border-green-500/50 text-green-200';
+                iconClass = 'fa-check-circle text-green-400';
+            } else if (isError) {
+                colorClass = 'bg-red-500/10 border-red-500/50 text-red-200';
+                iconClass = 'fa-exclamation-circle text-red-400';
+            }
+
+            toast.className = `transform transition-all duration-300 translate-y-[-100%] opacity-0 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-3 ${colorClass}`;
+            toast.innerHTML = `
+        <i class="fas ${iconClass}"></i>
+        <span class="text-sm font-medium">${message}</span>
+    `;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-[-100%]', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = "admin-login.html";
+        }
+
+        async function addMeal() {
+            const mName = document.getElementById("mealName").value.trim();
+            const mPrice = document.getElementById("mealPrice").value.trim();
+            const mImageFile = document.getElementById("mealImage").files[0];
+
+            if (!mName || !mPrice) return showToast("Meal Name and Price are required", "error");
+
+            let base64Image = null;
+            if (mImageFile) {
+                const reader = new FileReader();
+                base64Image = await new Promise((resolve) => {
+                    reader.onload = () => resolve(reader.result);
+                    reader.readAsDataURL(mImageFile);
+                });
+            }
+
+            try {
+                const res = await fetch("/api/canteen/meals", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + sessionStorage.getItem("ADMIN_TOKEN")
+                    },
+                    body: JSON.stringify({
+                        name: mName,
+                        price: mPrice,
+                        image: base64Image
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || data.message || "Failed to add meal");
+
+                showToast(`Added ${mName} to menu!`, "success");
+                document.getElementById("mealName").value = "";
+                document.getElementById("mealPrice").value = "";
+                document.getElementById("mealImage").value = "";
+                loadMeals();
+            } catch (err) {
+                console.error("Add Meal Error:", err);
+                showToast(err.message || "Backend Server Offline or Error", "error");
+            }
+        }
+
+        async function loadMeals() {
+            const list = document.getElementById("mealList");
+            list.innerHTML = `<li class="p-8 text-center text-slate-500 text-sm"><i class="fas fa-spinner fa-spin text-2xl mb-3 block"></i> Fetching records...</li>`;
+
+            try {
+                const res = await fetch("/api/canteen/meals");
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || data.message || "Connection failed");
+
+                if (!data || data.length === 0) {
+                    list.innerHTML = `<li class="p-4 text-center text-slate-500 text-sm">No meals currently available.</li>`;
+                    return;
+                }
+
+                list.innerHTML = data.map(m => `
+            <li class="bg-slate-800 border border-slate-700 hover:border-canteen-500 transition-colors rounded-lg p-2 mb-2 shadow-sm flex flex-col sm:grid sm:grid-cols-12 gap-2 sm:gap-4 items-center">
+                <div class="col-span-2 flex justify-center w-full">
+                    ${m.image ? `<img src="${m.image}" class="w-16 h-12 object-cover rounded-md shadow-md">` : `<div class="w-16 h-12 bg-slate-700 rounded-md flex items-center justify-center text-slate-500"><i class="fas fa-image"></i></div>`}
+                </div>
+                <div class="col-span-5 text-sm font-bold text-white w-full text-center sm:text-left">${m.name}</div>
+                <div class="col-span-2 text-center font-bold text-emerald-400 w-full">$${Number(m.price).toFixed(2)}</div>
+                <div class="col-span-3 text-right w-full flex justify-center sm:justify-end gap-2 pr-2">
+                    <button onclick="editMeal('${m._id}', '${m.name.replace(/'/g, "\\'")}', ${m.price})" class="bg-slate-700 hover:bg-canteen-500 text-white p-1.5 rounded transition-colors" title="Edit Meal">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button onclick="deleteMeal('${m._id}')" class="bg-slate-700 hover:bg-red-500 text-white p-1.5 rounded transition-colors" title="Delete Meal">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </li>
+        `).join("");
+            } catch (err) {
+                console.error("Load Meals Error:", err);
+                list.innerHTML = `<li class="p-4 text-center text-red-400 text-sm border border-red-500/20 rounded-lg bg-red-500/5"><i class="fas fa-exclamation-triangle mr-2"></i> ${err.message || "Failed to connect to server"}</li>`;
+            }
+        }
+
+        async function editMeal(id, currentName, currentPrice) {
+            const newName = prompt("Edit Meal Name:", currentName);
+            if (!newName) return;
+            const newPrice = prompt("Edit Meal Price:", currentPrice);
+            if (!newPrice || isNaN(newPrice)) return showToast("Invalid price", "error");
+
+            try {
+                const res = await fetch("/api/canteen/meals/" + id, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + sessionStorage.getItem("ADMIN_TOKEN")
+                    },
+                    body: JSON.stringify({ name: newName, price: newPrice })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || data.message || "Update failed");
+                showToast("Meal updated successfully", "success");
+                loadMeals();
+            } catch (err) {
+                console.error("Edit Meal Error:", err);
+                showToast(err.message || "Error updating meal", "error");
+            }
+        }
+
+        async function deleteMeal(id) {
+            if (!confirm("Are you sure you want to delete this meal?")) return;
+            try {
+                const res = await fetch("/api/canteen/meals/" + id, {
+                    method: "DELETE",
+                    headers: { "Authorization": "Bearer " + sessionStorage.getItem("ADMIN_TOKEN") }
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || data.message || "Delete failed");
+                showToast("Meal deleted", "success");
+                loadMeals();
+            } catch (err) {
+                console.error("Delete Meal Error:", err);
+                showToast(err.message || "Error deleting meal", "error");
+            }
+        }
+
+        function exportToPDF() {
+            const element = document.getElementById('printArea');
+            const opt = {
+                margin: 0.5,
+                filename: "Canteen_Menu_Report_" + new Date().getTime() + ".pdf",
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // Load on startup
+        document.addEventListener("DOMContentLoaded", loadMeals);
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,61 @@
+/* Base CSS File (Tailwind via CDN handles layout/typography) */
+/* Kept clean for custom backgrounds or non-standard things that Tailwind isn't set up for via simple CDN */
+
+@layer utilities {
+    /* Hide scrollbars but keep scrolling */
+    .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+    }
+    .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+}
+
+/* Background images for specific auth screens */
+.bg-student-auth {
+    background-image:
+        radial-gradient(circle at center, rgba(15, 23, 42, 0.7) 0%, #020617 100%),
+        url("assets/images/ImageSix.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-blend-mode: overlay;
+}
+
+.bg-admin-auth {
+    background-image:
+        radial-gradient(circle at center, rgba(15, 23, 42, 0.7) 0%, #020617 100%),
+        url("assets/images/ImageFive.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-blend-mode: overlay;
+}
+
+.bg-security-auth {
+    background-image:
+        radial-gradient(circle at center, rgba(15, 23, 42, 0.7) 0%, #020617 100%),
+        url("assets/images/ImageFour.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-blend-mode: overlay;
+}
+
+/* Loading Spinner Animation */
+.loader-spinner {
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border-left-color: white;
+    animation: spin 1s linear infinite;
+    display: inline-block;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Finance Dashboard | HIT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    sans: ['Inter', 'sans-serif'],
+                    heading: ['Montserrat', 'sans-serif'],
+                },
+                colors: {
+                    finance: { 500: '#8b5cf6', 600: '#7c3aed' }, // Violet theme
+                    navy: { 800: '#0f172a', 900: '#020617' }
+                }
+            }
+        }
+    }
+</script>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body class="bg-navy-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-finance-500 selection:text-white">
+<script>
+    // AUTH GUARD: finance or admin only
+    (function() {
+        const tok  = sessionStorage.getItem('ADMIN_TOKEN');
+        const role = sessionStorage.getItem('ADMIN_ROLE');
+        if (!tok || (role !== 'finance' && role !== 'admin')) {
+            window.location.replace('admin-login.html');
+        }
+    })();
+</script>
+
+<!-- Top Header -->
+<header class="sticky top-0 z-50 bg-navy-900/80 backdrop-blur-md border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-finance-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-finance-500/20">
+                <i class="fas fa-wallet text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-heading font-bold text-lg leading-tight text-white tracking-wide">
+                    Finance Administrator
+                </h1>
+                <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">System Dashboard</span>
+            </div>
+        </div>
+
+        <button onclick="logout()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700 hover:border-red-500/50 hover:text-red-400">
+            <i class="fas fa-sign-out-alt"></i> <span class="hidden sm:inline">Terminate Session</span>
+        </button>
+    </div>
+</header>
+
+<!-- Toast Container -->
+<div id="toast-container" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm pointer-events-none"></div>
+
+<!-- Main Grid -->
+<main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 relative z-10">
+
+    <!-- Left Controls (Forms) -->
+    <div class="lg:col-span-4 space-y-6">
+        
+        <!-- Register Card -->
+        <div class="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl relative overflow-hidden group">
+            <div class="absolute inset-0 bg-gradient-to-br from-finance-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <h2 class="font-heading font-bold text-lg text-white mb-5 flex items-center gap-2 border-b border-slate-700/50 pb-3">
+                <i class="fas fa-user-plus text-finance-500"></i> Register Student
+            </h2>
+            
+            <div class="space-y-4 relative z-10">
+                <input id="studentId" placeholder="Reg Number (e.g. H240001)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-finance-500 transition-all uppercase">
+                <input id="fullName" placeholder="Full Legal Name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-finance-500 transition-all">
+                
+                <div class="relative">
+                    <span class="absolute left-3 top-2.5 text-slate-500 text-sm">$</span>
+                    <input id="initialAmount" type="number" placeholder="Initial Wallet Balance" class="w-full pl-8 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-finance-500 transition-all">
+                </div>
+
+                <button onclick="register()" class="w-full bg-finance-600 hover:bg-finance-500 text-white font-medium py-2.5 px-4 rounded-xl transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-finance-500 shadow-lg shadow-finance-500/20 flex items-center justify-center gap-2 mt-2">
+                    <i class="fas fa-save"></i> Register Account
+                </button>
+            </div>
+        </div>
+
+        <!-- Credit Wallet Card -->
+        <div class="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl relative overflow-hidden group">
+             <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <h2 class="font-heading font-bold text-lg text-white mb-5 flex items-center gap-2 border-b border-slate-700/50 pb-3">
+                <i class="fas fa-hand-holding-usd text-indigo-400"></i> Top-Up Wallet
+            </h2>
+            
+            <div class="space-y-4 relative z-10">
+                <input id="creditId" placeholder="Reg Number" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all uppercase">
+                <div class="relative">
+                    <span class="absolute left-3 top-2.5 text-slate-500 text-sm">$</span>
+                    <input id="creditAmount" type="number" placeholder="Credit Amount" class="w-full pl-8 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                </div>
+                
+                <button onclick="credit()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 px-4 rounded-xl transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 mt-2">
+                    <i class="fas fa-plus"></i> Credit Funds
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right Content (Database) -->
+    <div class="lg:col-span-8">
+        <div class="bg-slate-800/30 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl h-full flex flex-col">
+            
+            <div class="flex justify-between items-center mb-6 border-b border-slate-700/50 pb-4">
+                <h2 class="font-heading font-bold text-lg text-white flex items-center gap-2">
+                    <i class="fas fa-users text-finance-400"></i> Registered Student Directory
+                </h2>
+                <div class="flex gap-2">
+                    <button onclick="exportToPDF()" class="text-xs font-semibold text-slate-300 hover:text-white transition-colors flex items-center gap-1 bg-slate-700 hover:bg-finance-500 px-3 py-1.5 rounded-lg border border-slate-600">
+                        <i class="fas fa-file-pdf"></i> Export to PDF
+                    </button>
+                    <button onclick="loadStudents()" class="text-xs font-semibold text-slate-300 hover:text-white transition-colors flex items-center gap-1 bg-slate-700 hover:bg-finance-500 px-3 py-1.5 rounded-lg border border-slate-600">
+                        <i class="fas fa-sync-alt"></i> Refresh List
+                    </button>
+                </div>
+            </div>
+
+            <!-- Custom Table Look (via Grid) -->
+            <div id="printArea" class="w-full relative">
+                <div class="mb-3 px-4 hidden sm:grid grid-cols-12 gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">
+                    <div class="col-span-3 text-left">Reg #</div>
+                    <div class="col-span-3 text-left">Full Name</div>
+                    <div class="col-span-2">Top-up Bal</div>
+                    <div class="col-span-2">Total Spent</div>
+                    <div class="col-span-2 text-right">Current Bal</div>
+                </div>
+
+                <div class="flex-grow bg-slate-900/40 rounded-xl border border-slate-800 p-2 overflow-y-auto max-h-[600px] scrollbar-hide">
+                    <ul id="studentList" class="space-y-2">
+                        <li class="p-8 text-center text-slate-500 text-sm">
+                            <i class="fas fa-spinner fa-spin text-2xl mb-3 block"></i> Fetching records...
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</main>
+
+<script>
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return alert(message);
+    const toast = document.createElement('div');
+    const isError = type === 'error';
+    const isSuccess = type === 'success';
+    
+    let colorClass = 'bg-blue-500/10 border-blue-500/50 text-blue-200';
+    let iconClass = 'fa-info-circle text-blue-400';
+    if(isSuccess) {
+        colorClass = 'bg-green-500/10 border-green-500/50 text-green-200';
+        iconClass = 'fa-check-circle text-green-400';
+    } else if (isError) {
+        colorClass = 'bg-red-500/10 border-red-500/50 text-red-200';
+        iconClass = 'fa-exclamation-circle text-red-400';
+    }
+
+    toast.className = `transform transition-all duration-300 translate-y-[-100%] opacity-0 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-3 ${colorClass}`;
+    toast.innerHTML = `
+        <i class="fas ${iconClass}"></i>
+        <span class="text-sm font-medium">${message}</span>
+    `;
+    container.appendChild(toast);
+    
+    requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-[-100%]', 'opacity-0');
+    });
+
+    setTimeout(() => {
+        toast.classList.add('opacity-0', 'scale-95');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+function logout(){
+    sessionStorage.clear();
+    window.location.href="admin-login.html";
+}
+
+async function register() {
+    const sId = document.getElementById("studentId").value.trim();
+    const fName = document.getElementById("fullName").value.trim();
+    const iAmt = document.getElementById("initialAmount").value.trim();
+
+    if(!sId || !fName) return showToast("Student ID and Name are required", "error");
+
+    try {
+        const res = await fetch("/api/finance/register", {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"Bearer "+sessionStorage.getItem("ADMIN_TOKEN")
+            },
+            body:JSON.stringify({
+                studentId: sId.toUpperCase(),
+                fullName: fName,
+                initialAmount: iAmt || 0
+            })
+        });
+
+        if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || "Failed to register student");
+        }
+        showToast("Student Registered Successfully!", "success");
+        document.getElementById("studentId").value = "";
+        document.getElementById("fullName").value = "";
+        document.getElementById("initialAmount").value = "";
+        loadStudents();
+    } catch(err) {
+        console.error("Register Student Error:", err);
+        if (err.message === "Invalid token" || err.message === "No token") {
+            showToast("Session expired. Please login again", "error");
+            setTimeout(logout, 2000);
+        } else {
+            showToast(err.message || "Failed to connect to server.", "error");
+        }
+    }
+}
+
+async function credit() {
+    const cId = document.getElementById("creditId").value.trim();
+    const cAmt = document.getElementById("creditAmount").value.trim();
+
+    if(!cId || !cAmt) return showToast("Reg Number and Amount required", "error");
+
+    try {
+        const res = await fetch(`/api/finance/credit`, {
+            method:"POST",
+            headers:{
+                "Content-Type":"application/json",
+                "Authorization":"Bearer "+sessionStorage.getItem("ADMIN_TOKEN")
+            },
+            body:JSON.stringify({
+                studentId: cId.toUpperCase(),
+                amount: cAmt
+            })
+        });
+
+        if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || "Failed to credit wallet");
+        }
+        showToast(`Successfully credited $${cAmt} to ${cId}`, "success");
+        document.getElementById("creditId").value = "";
+        document.getElementById("creditAmount").value = "";
+        loadStudents();
+    } catch(err) {
+        console.error("Credit Wallet Error:", err);
+        if (err.message === "Invalid token" || err.message === "No token") {
+            showToast("Session expired. Please login again", "error");
+            setTimeout(logout, 2000);
+        } else {
+            showToast(err.message || "Failed to connect to server.", "error");
+        }
+    }
+}
+
+async function loadStudents() {
+    const list = document.getElementById("studentList");
+    list.innerHTML = `<li class="p-8 text-center text-slate-500 text-sm"><i class="fas fa-spinner fa-spin text-2xl mb-3 block"></i> Fetching records...</li>`;
+    
+    try {
+        const res = await fetch("/api/finance/students", {
+            headers: { "Authorization": "Bearer "+sessionStorage.getItem("ADMIN_TOKEN") }
+        });
+        
+        if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || "Failed to load students from server");
+        }
+
+        const data = await res.json();
+        
+        if(!data || data.length === 0) {
+            list.innerHTML = `<li class="p-4 text-center text-slate-500 text-sm">No students found in database.</li>`;
+            return;
+        }
+
+        list.innerHTML = data.map(s => `
+            <li class="bg-slate-800 border-l-[3px] border-finance-500 hover:bg-slate-700/80 transition-colors rounded-lg p-3 sm:p-2 mb-2 shadow-sm flex flex-col sm:grid sm:grid-cols-12 gap-2 items-center text-center">
+                <div class="col-span-3 text-xs font-bold text-white tracking-widest sm:text-left pl-2">${s.studentId}</div>
+                <div class="col-span-3 text-xs font-medium text-slate-300 w-full sm:text-left">${s.fullName}</div>
+                <div class="col-span-2 text-xs font-medium text-emerald-400">$${Number(s.topupBalance).toFixed(2)}</div>
+                <div class="col-span-2 text-xs font-bold text-red-400">$${Number(s.totalSpent).toFixed(2)}</div>
+                <div class="col-span-2 text-xs w-full flex justify-end gap-2 items-center pr-2">
+                    <span class="font-bold text-finance-400 mr-2">$${Number(s.currentBalance).toFixed(2)}</span>
+                    <button onclick="editBalance('${s.studentId}', ${s.currentBalance})" class="bg-slate-700 hover:bg-finance-500 text-white p-1.5 rounded transition-colors" title="Edit Balance">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button onclick="deleteStudent('${s.studentId}')" class="bg-slate-700 hover:bg-red-500 text-white p-1.5 rounded transition-colors" title="Delete Student">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+            </li>
+        `).join("");
+    } catch(err) {
+        console.error("Load Students Error:", err);
+        if (err.message === "Invalid token" || err.message === "No token") {
+            showToast("Session expired. Please login again", "error");
+            setTimeout(logout, 2000);
+        }
+        list.innerHTML = `<li class="p-4 text-center text-red-400 text-sm border border-red-500/20 rounded-lg bg-red-500/5"><i class="fas fa-exclamation-triangle mr-2"></i> ${err.message || "Failed to load database"}</li>`;
+    }
+}
+
+async function editBalance(studentId, currentBalance) {
+    const newBalance = prompt(`Enter new balance for ${studentId}:`, currentBalance);
+    if (newBalance === null || newBalance === "") return;
+    
+    if (isNaN(newBalance) || Number(newBalance) < 0) {
+        return showToast("Invalid balance amount", "error");
+    }
+
+    try {
+        const res = await fetch(`/api/finance/update-balance/${studentId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer "+sessionStorage.getItem("ADMIN_TOKEN")
+            },
+            body: JSON.stringify({ newBalance: Number(newBalance) })
+        });
+
+        if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || errData.message || "Failed to update balance");
+        }
+        showToast("Balance updated successfully", "success");
+        loadStudents();
+    } catch (err) {
+        console.error("Edit Balance Error:", err);
+        if (err.message === "Invalid token" || err.message === "No token") {
+            showToast("Session expired. Please login again", "error");
+            setTimeout(logout, 2000);
+        } else {
+            showToast(err.message || "Error updating balance", "error");
+        }
+    }
+}
+
+async function deleteStudent(studentId) {
+    if(!confirm(`Are you sure you want to permanently delete student ${studentId}?`)) return;
+
+    try {
+        const res = await fetch(`/api/finance/students/${studentId}`, {
+            method: "DELETE",
+            headers: {
+                "Authorization": "Bearer "+sessionStorage.getItem("ADMIN_TOKEN")
+            }
+        });
+
+        if (!res.ok) {
+            const errData = await res.json();
+            throw new Error(errData.error || errData.message || "Failed to delete student");
+        }
+        
+        showToast("Student deleted successfully", "success");
+        loadStudents();
+    } catch(err) {
+        console.error("Delete Student Error:", err);
+        if (err.message === "Invalid token" || err.message === "No token") {
+            showToast("Session expired. Please login again", "error");
+            setTimeout(logout, 2000);
+        } else {
+            showToast(err.message || "Error deleting student", "error");
+        }
+    }
+}
+
+function exportToPDF() {
+    const element = document.getElementById('printArea');
+    const opt = {
+        margin:       0.5,
+        filename:     `Student_Finance_Report_${new Date().getTime()}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opt).from(element).save();
+}
+
+// Ensure loaded on startup
+document.addEventListener("DOMContentLoaded", loadStudents);
+</script>
+
+</body>
+</html>

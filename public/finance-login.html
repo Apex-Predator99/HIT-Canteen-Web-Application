@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Finance Login | HIT Canteen</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="HIT Canteen Finance Department login portal.">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter','sans-serif'], heading: ['Montserrat','sans-serif'] },
+                    colors: {
+                        finance: { 500:'#8b5cf6', 600:'#7c3aed' },
+                        navy: { 800:'#0f172a', 900:'#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-navy-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-finance-500 selection:text-white">
+
+    <header class="fixed top-0 w-full z-50 bg-navy-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-finance-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-finance-500/20">
+                    <i class="fas fa-wallet text-white text-lg"></i>
+                </div>
+                <div class="hidden sm:block">
+                    <h1 class="font-heading font-bold text-sm leading-tight text-transparent bg-clip-text bg-gradient-to-r from-slate-100 to-slate-300">
+                        HARARE INSTITUTE OF TECHNOLOGY
+                    </h1>
+                    <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Finance Department Portal</span>
+                </div>
+            </div>
+            <a href="index.html" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700">
+                <i class="fas fa-home"></i> <span>Home</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center relative px-4 pt-20">
+        <div class="w-full max-w-md bg-slate-800/80 backdrop-blur-xl rounded-2xl border border-slate-700 p-8 sm:p-10 shadow-2xl shadow-black/50 relative z-10">
+
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-gradient-to-br from-finance-500/20 to-indigo-500/20 border border-finance-500/30 mb-4">
+                    <i class="fas fa-wallet text-2xl text-finance-500"></i>
+                </div>
+                <h2 class="font-heading font-bold text-2xl text-white mb-2">Finance Login</h2>
+                <p class="text-slate-400 text-sm">Finance department personnel only.</p>
+            </div>
+
+            <form id="financeLoginForm" autocomplete="off" class="space-y-6">
+
+                <div class="space-y-2">
+                    <label for="financeUsername" class="block text-sm font-medium text-slate-300">Username</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-user text-slate-500 text-sm"></i>
+                        </div>
+                        <input type="text" id="financeUsername" required autocomplete="off"
+                            class="block w-full pl-10 pr-3 py-3 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-finance-500 focus:border-transparent transition-all"
+                            placeholder="Enter your username">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="financePassword" class="block text-sm font-medium text-slate-300">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-lock text-slate-500 text-sm"></i>
+                        </div>
+                        <input type="password" id="financePassword" required autocomplete="off"
+                            class="block w-full pl-10 pr-10 py-3 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-finance-500 focus:border-transparent transition-all"
+                            placeholder="Enter your password">
+                        <button type="button" onclick="togglePwd()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors" tabindex="-1">
+                            <i id="finEyeIcon" class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="loginMessage" class="hidden text-center text-sm font-medium p-3 rounded-xl transition-all"></div>
+
+                <button type="submit" id="submitBtn"
+                    class="w-full bg-gradient-to-r from-finance-500 to-indigo-600 hover:from-finance-600 hover:to-indigo-700 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-finance-500 focus:ring-offset-2 focus:ring-offset-slate-900 shadow-lg shadow-finance-500/20 flex items-center justify-center gap-2">
+                    <i class="fas fa-sign-in-alt"></i> <span>Login</span>
+                </button>
+
+            </form>
+        </div>
+    </main>
+
+<script>
+function togglePwd() {
+    const pw = document.getElementById('financePassword');
+    const icon = document.getElementById('finEyeIcon');
+    if (pw.type === 'password') {
+        pw.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        pw.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+}
+
+function showMsg(message, type = 'error') {
+    const d = document.getElementById('loginMessage');
+    d.classList.remove('hidden','bg-red-500/10','border-red-500/50','text-red-400',
+                        'bg-green-500/10','border-green-500/50','text-green-400');
+    if (type === 'error') {
+        d.classList.add('border','bg-red-500/10','border-red-500/50','text-red-400');
+        d.innerHTML = `<i class="fas fa-exclamation-circle mr-2"></i>${message}`;
+    } else {
+        d.classList.add('border','bg-green-500/10','border-green-500/50','text-green-400');
+        d.innerHTML = `<i class="fas fa-check-circle mr-2"></i>${message}`;
+    }
+}
+
+window.onload = () => document.querySelectorAll("input").forEach(i => i.value = "");
+
+document.getElementById("financeLoginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const username = document.getElementById("financeUsername").value.trim();
+    const password = document.getElementById("financePassword").value;
+    const btn = document.getElementById("submitBtn");
+    document.getElementById("loginMessage").classList.add("hidden");
+
+    if (!username || !password) return showMsg("Username and password are required");
+
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Authenticating...</span>';
+    btn.disabled = true;
+    btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+    try {
+        const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.success && (data.role === "finance" || data.role === "admin")) {
+            sessionStorage.setItem("ADMIN_TOKEN", data.token);
+            sessionStorage.setItem("ADMIN_ROLE",  data.role);
+            showMsg("Login successful!", "success");
+            setTimeout(() => window.location.href = "finance-dashboard.html", 600);
+        } else if (data.success && data.role !== "finance" && data.role !== "admin") {
+            showMsg("Access denied: not a finance account");
+            resetBtn(btn);
+        } else {
+            showMsg(data.error || "Invalid username or password");
+            resetBtn(btn);
+        }
+    } catch {
+        showMsg("Server error. Ensure backend is running.");
+        resetBtn(btn);
+    }
+});
+
+function resetBtn(btn) {
+    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> <span>Login</span>';
+    btn.disabled = false;
+    btn.classList.remove('opacity-75', 'cursor-not-allowed');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Student Dashboard | HIT Canteen</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="HIT Canteen student portal – order meals, view wallet balance and download QR tickets.">
+    <!-- AUTH GUARD -->
+    <script>
+        (function () {
+            const auth = sessionStorage.getItem('STUDENT_AUTH');
+            const tok = sessionStorage.getItem('STUDENT_TOKEN');
+            if (!auth || !tok) {
+                window.location.replace('student-login.html');
+            }
+        })();
+    </script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], heading: ['Montserrat', 'sans-serif'] },
+                    colors: {
+                        brand: { 400: '#4ade80', 500: '#22c55e', 600: '#16a34a' },
+                        navy: { 800: '#0f172a', 900: '#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #020617 0%, #0a1628 40%, #0f2d1a 100%);
+            min-height: 100vh;
+        }
+
+        .food-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                radial-gradient(ellipse at 20% 50%, rgba(34, 197, 94, 0.07) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(16, 185, 129, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 60% 80%, rgba(5, 150, 105, 0.05) 0%, transparent 50%);
+        }
+
+        .meal-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .meal-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(34, 197, 94, 0.15);
+        }
+
+        .qty-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            transition: all 0.15s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="text-slate-100 min-h-screen flex flex-col font-sans">
+    <div class="food-bg"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div
+                    class="h-10 w-10 rounded-xl bg-gradient-to-br from-brand-500 to-green-700 flex items-center justify-center shadow-lg shadow-brand-500/20">
+                    <i class="fas fa-utensils text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-heading font-bold text-lg text-white tracking-wide">Student Dashboard</h1>
+                    <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase" id="sessionStatus">Not
+                        Logged In</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="balanceBadge"
+                    class="hidden bg-brand-500/20 border border-brand-500/40 text-brand-400 px-3 py-1 rounded-lg text-sm font-bold">
+                    <i class="fas fa-wallet mr-1"></i><span id="balanceAmt">$0.00</span>
+                </span>
+                <button onclick="logout()"
+                    class="flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-red-500/20">
+                    <i class="fas fa-sign-out-alt"></i> <span class="hidden sm:inline">Logout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast-container"
+        class="fixed top-24 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-full max-w-sm pointer-events-none">
+    </div>
+
+    <main
+        class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- LEFT: Login + Cart + QR -->
+        <div class="space-y-6 lg:col-span-1">
+
+            <!-- Login Card -->
+            <div class="bg-slate-800/60 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl">
+                <h2 class="font-heading font-bold text-lg text-white mb-4 flex items-center gap-2">
+                    <i class="fas fa-id-card text-brand-400"></i> Account Access
+                </h2>
+                <div class="space-y-3">
+                    <input id="loginId" placeholder="Registration Number (e.g. H240277N)" autocomplete="off"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all uppercase">
+                    <button onclick="dashboardLogin()" id="loginBtn"
+                        class="w-full bg-slate-700 hover:bg-brand-600 text-white font-medium py-3 px-4 rounded-xl transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <i class="fas fa-check-circle mr-2"></i>Verify Account
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cart Card -->
+            <div
+                class="bg-slate-800/60 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl flex flex-col">
+                <h2 class="font-heading font-bold text-lg text-white mb-4 flex items-center gap-2">
+                    <i class="fas fa-shopping-basket text-brand-400"></i> Your Tray
+                </h2>
+                <div
+                    class="flex-grow min-h-[120px] bg-slate-900/50 rounded-xl border border-slate-700/50 p-3 mb-4 scrollbar-hide overflow-y-auto max-h-60">
+                    <ul id="cart">
+                        <li class="text-sm text-slate-500 text-center py-4">Your tray is empty</li>
+                    </ul>
+                </div>
+                <button onclick="checkout()" id="checkoutBtn"
+                    class="w-full bg-gradient-to-r from-brand-500 to-emerald-600 hover:from-brand-400 hover:to-emerald-500 text-white font-bold py-3 px-4 rounded-xl transition-all duration-300 flex justify-center items-center gap-2">
+                    <i class="fas fa-check-circle"></i> Complete Checkout
+                </button>
+
+                <!-- QR Container -->
+                <div id="qrContainer"
+                    class="mt-6 hidden flex-col items-center text-center bg-white p-5 rounded-xl shadow-lg border-2 border-brand-500">
+                    <h3 class="font-heading font-bold text-slate-900 text-sm mb-1 uppercase tracking-wider">
+                        <i class="fas fa-qrcode mr-1"></i>Present at Counter
+                    </h3>
+                    <div id="barcodeCanvas" class="mx-auto flex justify-center my-3"></div>
+                    <div id="qrDetails" class="text-xs text-slate-600 space-y-1 font-medium"></div>
+                    <button id="downloadQrBtn" onclick="downloadQR()"
+                        class="mt-3 bg-slate-900 hover:bg-slate-700 text-white text-xs px-4 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors">
+                        <i class="fas fa-download"></i> Download QR
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Meals + History -->
+        <div class="lg:col-span-2 space-y-8">
+
+            <!-- Meals -->
+            <div class="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl">
+                <div class="flex justify-between items-center mb-6 border-b border-slate-700/50 pb-4">
+                    <h2 class="font-heading font-bold text-xl text-white flex items-center gap-2">
+                        <i class="fas fa-utensils text-brand-400"></i> Today's Menu
+                    </h2>
+                    <button onclick="loadMeals()"
+                        class="text-xs font-semibold text-slate-400 hover:text-brand-400 transition-colors flex items-center gap-1 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+                <ul id="meals" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <li class="col-span-2 text-center py-10 text-slate-500 text-sm">
+                        <i class="fas fa-search block text-3xl mb-3 opacity-50"></i>
+                        Verify your account to view available meals.
+                    </li>
+                </ul>
+            </div>
+
+            <!-- QR History -->
+            <div class="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl">
+                <div class="flex flex-wrap justify-between items-center mb-4 border-b border-slate-700/50 pb-4 gap-3">
+                    <h2 class="font-heading font-bold text-lg text-white flex items-center gap-2">
+                        <i class="fas fa-qrcode text-brand-400"></i> QR History
+                    </h2>
+                    <div class="flex gap-2 flex-wrap">
+                        <div class="relative">
+                            <i
+                                class="fas fa-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input id="historySearch" oninput="filterHistory()" placeholder="Search order..."
+                                class="pl-7 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-brand-500 w-36">
+                        </div>
+                        <button onclick="loadHistory()"
+                            class="text-xs font-semibold text-slate-400 hover:text-brand-400 transition-colors flex items-center gap-1 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                <!-- Column headers -->
+                <div
+                    class="hidden sm:grid grid-cols-12 gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 px-2">
+                    <div class="col-span-3">Order #</div>
+                    <div class="col-span-3">Date &amp; Time</div>
+                    <div class="col-span-2 text-center">Total</div>
+                    <div class="col-span-2 text-center">Status</div>
+                    <div class="col-span-2 text-center">Actions</div>
+                </div>
+                <ul id="orderHistory" class="space-y-2">
+                    <li class="text-center text-slate-500 text-sm py-6">Login to view QR history.</li>
+                </ul>
+            </div>
+
+            <!-- QR Viewer Modal -->
+            <div id="qrViewModal"
+                class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center">
+                <div
+                    class="bg-white rounded-2xl p-6 shadow-2xl w-[320px] flex flex-col items-center text-center relative">
+                    <button onclick="closeQrModal()"
+                        class="absolute top-3 right-3 text-slate-400 hover:text-red-500 text-lg"><i
+                            class="fas fa-times"></i></button>
+                    <h3 class="font-heading font-bold text-slate-900 text-sm mb-1 uppercase tracking-wider">
+                        <i class="fas fa-qrcode mr-1"></i>Present at Counter
+                    </h3>
+                    <div id="modalQrCanvas" class="mx-auto my-3"></div>
+                    <div id="modalQrDetails" class="text-xs text-slate-600 space-y-1 font-medium w-full"></div>
+                    <button id="modalDownloadBtn"
+                        class="mt-3 bg-slate-900 hover:bg-slate-700 text-white text-xs px-4 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors">
+                        <i class="fas fa-download"></i> Download QR
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        let studentId = null;
+        let studentName = null;
+        let cartData = [];
+        let currentQrText = '';
+
+        const studentToken = () => sessionStorage.getItem('STUDENT_TOKEN');
+        const authHeaders = () => ({
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + studentToken()
+        });
+
+        // ── Toast ─────────────────────────────────────────
+        function showToast(message, type = 'error') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            const colors = {
+                error: 'bg-red-500/10 border-red-500/50 text-red-200',
+                success: 'bg-green-500/10 border-green-500/50 text-green-200',
+                info: 'bg-blue-500/10 border-blue-500/50 text-blue-200'
+            };
+            const icons = {
+                error: 'fa-exclamation-circle text-red-400',
+                success: 'fa-check-circle text-green-400',
+                info: 'fa-info-circle text-blue-400'
+            };
+            t.className = `transform transition-all duration-300 translate-y-[-100%] opacity-0 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-3 ${colors[type] || colors.error}`;
+            t.innerHTML = `<i class="fas ${icons[type] || icons.error}"></i><span class="text-sm font-medium">${message}</span>`;
+            c.appendChild(t);
+            requestAnimationFrame(() => t.classList.remove('translate-y-[-100%]', 'opacity-0'));
+            setTimeout(() => { t.classList.add('opacity-0', 'scale-95'); setTimeout(() => t.remove(), 300); }, 3500);
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = "student-login.html";
+        }
+
+        // ── Auto-load from session ────────────────────────
+        document.addEventListener("DOMContentLoaded", () => {
+            const sessionReg = sessionStorage.getItem("STUDENT_REG");
+            const sessionName = sessionStorage.getItem("STUDENT_NAME");
+            if (sessionReg) {
+                document.getElementById("loginId").value = sessionReg;
+                studentName = sessionName || '';
+                // Auto-load student data from session
+                dashboardLogin();
+            }
+        });
+
+        // ── Dashboard load (ID verify – session already authenticated) ──
+        async function dashboardLogin() {
+            const val = document.getElementById("loginId").value.trim().toUpperCase();
+            const btn = document.getElementById("loginBtn");
+            if (!val) return showToast("Please enter your Registration Number");
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch("/api/student/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ studentId: val })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    studentId = data.student.studentId;
+                    studentName = data.student.fullName;
+                    // Refresh session name in case it changed
+                    sessionStorage.setItem("STUDENT_REG", studentId);
+                    sessionStorage.setItem("STUDENT_NAME", studentName);
+                    updateBalanceUI(data.student.balance);
+                    document.getElementById("sessionStatus").innerText = studentName;
+                    showToast("Welcome, " + studentName + "!", "success");
+                    loadMeals();
+                    loadHistory();
+                } else {
+                    showToast(data.message || "Student not found");
+                }
+            } catch {
+                showToast("Backend connection error");
+            } finally {
+                btn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Verify Account';
+                btn.disabled = false;
+            }
+        }
+
+        function updateBalanceUI(balance) {
+            document.getElementById("sessionStatus").innerText = `Balance: $${Number(balance).toFixed(2)}`;
+            document.getElementById("balanceAmt").innerText = `$${Number(balance).toFixed(2)}`;
+            document.getElementById("balanceBadge").classList.remove("hidden");
+        }
+
+        // ── Load Meals ────────────────────────────────────
+        async function loadMeals() {
+            const m = document.getElementById("meals");
+            m.innerHTML = '<li class="col-span-2 text-center py-6 text-brand-400"><i class="fas fa-spinner fa-spin text-2xl"></i></li>';
+            try {
+                const res = await fetch("/api/canteen/meals");
+                const data = await res.json();
+                if (!data.length) {
+                    m.innerHTML = '<li class="col-span-2 text-center py-10 text-slate-500 text-sm">No meals available currently.</li>';
+                    return;
+                }
+                m.innerHTML = data.map(meal => buildMealCard(meal)).join("");
+            } catch {
+                m.innerHTML = '<li class="col-span-2 text-center py-10 text-red-400 text-sm"><i class="fas fa-exclamation-triangle mr-2"></i>Failed to load menu.</li>';
+            }
+        }
+
+        function buildMealCard(m) {
+            const safeId = m._id;
+            const safeName = m.name.replace(/'/g, "\\'");
+            const price = Number(m.price).toFixed(2);
+
+            // Placeholder food emoji icons if no image
+            const foodEmojis = ['🍚', '🍖', '🥘', '🍗', '🥗', '🍲', '🥙', '🌮'];
+            const emoji = foodEmojis[Math.abs(m.name.charCodeAt(0)) % foodEmojis.length];
+
+            return `
+    <li class="meal-card bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden hover:border-brand-500/50 fade-in">
+        <div class="relative h-36 bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center">
+            ${m.image
+                    ? `<img src="${m.image}" alt="${m.name}" class="w-full h-full object-cover">`
+                    : `<span class="text-6xl select-none">${emoji}</span>`}
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900/70 to-transparent"></div>
+            <span class="absolute bottom-2 right-3 text-brand-400 font-bold text-lg">$${price}</span>
+        </div>
+        <div class="p-4">
+            <h3 class="font-semibold text-white text-base mb-3">${m.name}</h3>
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <button onclick="changeQtyCard('${safeId}', -1)"
+                        class="qty-btn bg-slate-700 hover:bg-red-500/80 text-white border border-slate-600">
+                        <i class="fas fa-minus text-xs"></i>
+                    </button>
+                    <span id="qty-${safeId}" class="text-sm font-bold text-white w-6 text-center">0</span>
+                    <button onclick="changeQtyCard('${safeId}', 1)"
+                        class="qty-btn bg-slate-700 hover:bg-brand-600 text-white border border-slate-600">
+                        <i class="fas fa-plus text-xs"></i>
+                    </button>
+                </div>
+                <button onclick="addToCart('${safeId}', '${safeName}', ${m.price})"
+                    class="bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors flex items-center gap-1">
+                    <i class="fas fa-cart-plus"></i> Add
+                </button>
+            </div>
+        </div>
+    </li>`;
+        }
+
+        function changeQtyCard(id, delta) {
+            const el = document.getElementById('qty-' + id);
+            if (!el) return;
+            let v = parseInt(el.innerText) + delta;
+            if (v < 0) v = 0;
+            el.innerText = v;
+        }
+
+        // ── Cart ──────────────────────────────────────────
+        function addToCart(id, name, price) {
+            if (!studentId) return showToast("Verify your account first");
+            const qtyEl = document.getElementById('qty-' + id);
+            const qty = qtyEl ? parseInt(qtyEl.innerText) || 1 : 1;
+            const existing = cartData.find(c => c.mealId === id);
+            if (existing) {
+                existing.quantity += qty;
+            } else {
+                cartData.push({ mealId: id, name, price, quantity: qty });
+            }
+            if (qtyEl) qtyEl.innerText = '0';
+            showToast(`${qty}x ${name} added`, 'info');
+            renderCart();
+        }
+
+        function renderCart() {
+            const el = document.getElementById("cart");
+            if (!cartData.length) {
+                el.innerHTML = '<li class="text-sm text-slate-500 text-center py-4">Your tray is empty</li>';
+                return;
+            }
+            let total = 0;
+            el.innerHTML = cartData.map(c => {
+                total += c.price * c.quantity;
+                return `
+        <li class="flex justify-between items-center bg-slate-800 p-2.5 rounded-lg border border-slate-700 border-l-4 border-l-brand-500 mb-2">
+            <div>
+                <span class="text-xs font-medium text-slate-200 block">${c.name}</span>
+                <span class="text-[10px] text-slate-400">$${Number(c.price).toFixed(2)} each</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <button onclick="changeCartQty('${c.mealId}', -1)" class="qty-btn bg-slate-700 hover:bg-red-500 text-slate-300 hover:text-white border border-slate-600 text-xs">-</button>
+                <span class="text-xs font-bold text-brand-400 w-4 text-center">${c.quantity}</span>
+                <button onclick="changeCartQty('${c.mealId}', 1)" class="qty-btn bg-slate-700 hover:bg-brand-500 text-slate-300 hover:text-white border border-slate-600 text-xs">+</button>
+            </div>
+        </li>`;
+            }).join('') + `
+    <div class="mt-2 pt-2 border-t border-slate-700 flex justify-between items-center">
+        <span class="font-bold text-slate-300 text-sm">Total</span>
+        <span class="font-bold text-brand-400 text-base">$${total.toFixed(2)}</span>
+    </div>`;
+        }
+
+        function changeCartQty(id, delta) {
+            const item = cartData.find(c => c.mealId === id);
+            if (item) {
+                item.quantity += delta;
+                if (item.quantity <= 0) cartData = cartData.filter(c => c.mealId !== id);
+            }
+            renderCart();
+        }
+
+        // ── Checkout ──────────────────────────────────────
+        async function checkout() {
+            if (!studentId) return showToast("Verify your account first");
+            if (!cartData.length) return showToast("Your tray is empty");
+
+            const btn = document.getElementById("checkoutBtn");
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch("/api/student/checkout", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ studentId, meals: cartData })
+                });
+                const data = await res.json();
+
+                if (!res.ok || !data.success) throw new Error(data.message || "Checkout failed");
+
+                showToast("Checkout successful! QR generated.", "success");
+                updateBalanceUI(data.remainingBalance);
+
+                const orderId = data.order.orderNumber;
+                const itemsList = cartData.map(c => `${c.quantity}x ${c.name}`).join(", ");
+                const cartTotal = cartData.reduce((s, c) => s + c.price * c.quantity, 0);
+                const timestamp = new Date().toLocaleString();
+
+                // QR payload – ORDER ID prefix ensures scanner can parse it
+                currentQrText = orderId;
+                const qrPayload = `ORDER ID: ${orderId}`;
+
+                const qrContainer = document.getElementById("qrContainer");
+                qrContainer.classList.remove("hidden");
+                qrContainer.classList.add("flex");
+
+                document.getElementById("qrDetails").innerHTML = `
+            <p><strong class="text-slate-900">${studentName || studentId}</strong></p>
+            <p>Order: <strong class="text-slate-900">${orderId}</strong></p>
+            <p>Items: <span class="text-slate-700">${itemsList}</span></p>
+            <p>Total: <strong class="text-red-600">$${cartTotal.toFixed(2)}</strong></p>
+            <p>Balance: <strong class="text-green-700">$${Number(data.remainingBalance).toFixed(2)}</strong></p>
+            <p class="text-slate-500 text-[10px]">${timestamp}</p>`;
+
+                document.getElementById("barcodeCanvas").innerHTML = "";
+                new QRCode(document.getElementById("barcodeCanvas"), {
+                    text: qrPayload, width: 160, height: 160,
+                    colorDark: "#020617", colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                cartData = [];
+                renderCart();
+                setTimeout(loadHistory, 800);
+            } catch (err) {
+                showToast(err.message || "Checkout error", "error");
+            } finally {
+                btn.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Complete Checkout';
+                btn.disabled = false;
+            }
+        }
+
+        // ── Download QR ───────────────────────────────────
+        function downloadQR() {
+            const qrCanvas = document.querySelector("#barcodeCanvas canvas");
+            if (!qrCanvas) return showToast("No QR to download");
+            const details = document.getElementById("qrDetails");
+            buildQRCard(qrCanvas, details ? details.innerText : '', currentQrText || 'order');
+        }
+
+        function buildQRCard(qrCanvas, detailsText, orderNumber) {
+            const W = 480, H = 560;
+            const c = document.createElement('canvas');
+            c.width = W; c.height = H;
+            const ctx = c.getContext('2d');
+
+            // Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            // Header bar
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, W, 56);
+            ctx.fillStyle = '#4ade80';
+            ctx.font = 'bold 15px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('✦ PRESENT AT COUNTER ✦', W / 2, 34);
+
+            // QR image centred
+            const qrSize = 220;
+            const qrX = (W - qrSize) / 2;
+            ctx.drawImage(qrCanvas, qrX, 70, qrSize, qrSize);
+
+            // Details text
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '13px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            const lines = detailsText.split('\n').map(l => l.trim()).filter(Boolean);
+            lines.forEach((line, i) => {
+                ctx.fillText(line, W / 2, 315 + i * 22);
+            });
+
+            // Footer
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px monospace';
+            ctx.fillText('HIT Canteen Management System', W / 2, H - 16);
+
+            // Border
+            ctx.strokeStyle = '#22c55e';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(2, 2, W - 4, H - 4);
+
+            const link = document.createElement('a');
+            link.download = `QR_${orderNumber}.png`;
+            link.href = c.toDataURL('image/png');
+            link.click();
+            showToast('QR downloaded!', 'success');
+        }
+
+        // ── QR History ─────────────────────────────────────
+        let allOrders = [];
+
+        async function loadHistory() {
+            if (!studentId) return;
+            const hist = document.getElementById("orderHistory");
+            hist.innerHTML = '<li class="text-center py-4 text-brand-400"><i class="fas fa-spinner fa-spin"></i></li>';
+            try {
+                const res = await fetch(`/api/student/orders/${studentId}`);
+                const data = await res.json();
+                if (!data.success || !data.orders.length) {
+                    allOrders = [];
+                    hist.innerHTML = '<li class="text-center text-slate-500 text-sm py-6">No QR orders yet.</li>';
+                    return;
+                }
+                allOrders = data.orders.sort((a, b) =>
+                    new Date(b.createdAt || b.timestamp) - new Date(a.createdAt || a.timestamp)
+                );
+                renderHistory(allOrders);
+            } catch {
+                hist.innerHTML = '<li class="text-center text-red-400 text-sm py-6">Failed to load history.</li>';
+            }
+        }
+
+        function filterHistory() {
+            const q = (document.getElementById('historySearch')?.value || '').toLowerCase();
+            renderHistory(q ? allOrders.filter(o => o.orderNumber.toLowerCase().includes(q)) : allOrders);
+        }
+
+        function renderHistory(orders) {
+            const hist = document.getElementById("orderHistory");
+            if (!orders.length) {
+                hist.innerHTML = '<li class="text-center text-slate-500 text-sm py-6">No matching orders.</li>';
+                return;
+            }
+            hist.innerHTML = orders.map(o => {
+                const used = o.status === "used";
+                const dt = new Date(o.createdAt || o.timestamp);
+                const date = dt.toLocaleDateString();
+                const time = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const items = (o.meals || []).map(m => `${m.quantity}x ${m.name}`).join(', ') || '';
+                const sName = (o.studentName || studentName || '').replace(/'/g, "\\'");
+                const sItems = items.replace(/'/g, "\\'");
+                return `
+        <li class="bg-slate-800 border border-slate-700 rounded-xl p-3 sm:grid sm:grid-cols-12 gap-2 flex flex-wrap items-center fade-in">
+            <div class="col-span-3 text-xs font-bold text-white font-mono">${o.orderNumber}</div>
+            <div class="col-span-3 text-xs text-slate-400">${date}<br><span class="text-[10px] text-slate-500">${time}</span></div>
+            <div class="col-span-2 text-xs font-bold text-brand-400 text-center">$${Number(o.totalAmount).toFixed(2)}</div>
+            <div class="col-span-2 text-center">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${used
+                        ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                        : 'bg-green-500/20 text-green-400 border border-green-500/30'}">
+                    ${used ? '✓ USED' : '● NOT USED'}
+                </span>
+            </div>
+            <div class="col-span-2 flex justify-center gap-1">
+                <button title="View QR" onclick="openQrModal('${o.orderNumber}','${sName}','${sItems}',${o.totalAmount},'${date}')"
+                    class="text-[10px] bg-slate-700 hover:bg-blue-600 text-white px-2 py-1 rounded transition-colors">
+                    <i class="fas fa-eye"></i>
+                </button>
+                <button title="Download QR" onclick="reDownloadQR('${o.orderNumber}','${sName}','${sItems}',${o.totalAmount},'${date}')"
+                    class="text-[10px] bg-slate-700 hover:bg-brand-600 text-white px-2 py-1 rounded transition-colors">
+                    <i class="fas fa-download"></i>
+                </button>
+            </div>
+        </li>`;
+            }).join('');
+        }
+
+        // ── QR Viewer Modal ────────────────────────────────
+        function openQrModal(orderNumber, name, items, total, date) {
+            const detailLines = `${name}\nOrder: ${orderNumber}\nItems: ${items}\nTotal: $${Number(total).toFixed(2)}\n${date}`;
+            document.getElementById('modalQrCanvas').innerHTML = '';
+            document.getElementById('modalQrDetails').innerHTML =
+                detailLines.split('\n').map(l => `<p>${l}</p>`).join('');
+            new QRCode(document.getElementById('modalQrCanvas'), {
+                text: `ORDER ID: ${orderNumber}`,
+                width: 180, height: 180,
+                colorDark: '#020617', colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            document.getElementById('modalDownloadBtn').onclick = () => {
+                setTimeout(() => {
+                    const qc = document.querySelector('#modalQrCanvas canvas');
+                    if (qc) buildQRCard(qc, detailLines, orderNumber);
+                }, 200);
+            };
+            const modal = document.getElementById('qrViewModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeQrModal() {
+            const modal = document.getElementById('qrViewModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('modalQrCanvas').innerHTML = '';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('qrViewModal')?.addEventListener('click', e => {
+                if (e.target === document.getElementById('qrViewModal')) closeQrModal();
+            });
+        });
+
+        function reDownloadQR(orderNumber, name, items, total, date) {
+            const detailLines = `${name || orderNumber}\nOrder: ${orderNumber}\nItems: ${items || ''}\nTotal: $${Number(total || 0).toFixed(2)}\n${date || ''}`;
+            const el = document.createElement('div');
+            el.style.cssText = 'position:fixed;top:-9999px;left:-9999px;background:white;padding:8px;';
+            document.body.appendChild(el);
+            new QRCode(el, {
+                text: `ORDER ID: ${orderNumber}`,
+                width: 220, height: 220,
+                colorDark: '#020617', colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            setTimeout(() => {
+                const qrCanvas = el.querySelector('canvas');
+                if (qrCanvas) buildQRCard(qrCanvas, detailLines, orderNumber);
+                document.body.removeChild(el);
+            }, 400);
+        }
+    </script>
+</body>
+
+</html>

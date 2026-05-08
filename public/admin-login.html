@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Login | HIT Canteen</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#0f172a',
+                            900: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body
+    class="bg-navy-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-orange-500 selection:text-white">
+
+    <!-- Global Header -->
+    <header class="fixed top-0 w-full z-50 bg-navy-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div
+                    class="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-500 to-rose-700 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                    <i class="fas fa-shield-alt text-white text-lg"></i>
+                </div>
+                <div class="hidden sm:block">
+                    <h1
+                        class="font-heading font-bold text-sm leading-tight text-transparent bg-clip-text bg-gradient-to-r from-slate-100 to-slate-300">
+                        HARARE INSTITUTE OF TECHNOLOGY
+                    </h1>
+                    <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Canteen Digital
+                        Ticketing</span>
+                </div>
+            </div>
+
+            <a href="index.html"
+                class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700">
+                <i class="fas fa-home"></i> <span>Home</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Auth Main Content -->
+    <main class="flex-grow flex items-center justify-center relative px-4 pt-20 bg-admin-auth">
+
+        <!-- Inline Message Area Placeholder (Moved below password) -->
+
+        <div
+            class="w-full max-w-md bg-slate-800/80 backdrop-blur-xl rounded-2xl border border-slate-700 p-8 sm:p-10 shadow-2xl shadow-black/50 relative z-10">
+
+            <div class="text-center mb-8">
+                <div
+                    class="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-gradient-to-br from-orange-500/20 to-rose-500/20 border border-orange-500/30 mb-4">
+                    <i class="fas fa-user-shield text-2xl text-orange-400"></i>
+                </div>
+                <h2 class="font-heading font-bold text-2xl text-white mb-2">Admin Login</h2>
+                <p class="text-slate-400 text-sm">Authorized personnel only.</p>
+            </div>
+
+            <form id="adminLoginForm" autocomplete="off" class="space-y-6">
+
+                <div class="space-y-2">
+                    <label for="adminUsername" class="block text-sm font-medium text-slate-300">Username</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-user text-slate-500 text-sm"></i>
+                        </div>
+                        <input type="text" id="adminUsername" required autocomplete="off"
+                            class="block w-full pl-10 pr-3 py-3 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                            placeholder="Enter your username">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="adminPassword" class="block text-sm font-medium text-slate-300">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-lock text-slate-500 text-sm"></i>
+                        </div>
+                        <input type="password" id="adminPassword" required autocomplete="off"
+                            class="block w-full pl-10 pr-10 py-3 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                            placeholder="Enter your password">
+                        <button type="button" onclick="togglePwd()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors" tabindex="-1">
+                            <i id="adminEyeIcon" class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="loginMessage" class="hidden text-center text-sm font-medium p-3 rounded-xl transition-all">
+                </div>
+
+                <button type="submit" id="submitBtn"
+                    class="w-full bg-gradient-to-r from-orange-600 to-rose-600 hover:from-orange-500 hover:to-rose-500 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-slate-900 shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2">
+                    <i class="fas fa-sign-in-alt"></i> <span>Login</span>
+                </button>
+
+            </form>
+        </div>
+    </main>
+
+    <script>
+        function togglePwd() {
+            const pw = document.getElementById('adminPassword');
+            const icon = document.getElementById('adminEyeIcon');
+            if (pw.type === 'password') {
+                pw.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                pw.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function showToast(message, type = 'error') {
+            const msgDiv = document.getElementById('loginMessage');
+            msgDiv.classList.remove("hidden", "bg-red-500/10", "border-red-500/50", "text-red-400", "bg-green-500/10", "border-green-500/50", "text-green-400");
+
+            if (type === 'error') {
+                msgDiv.classList.add("bg-red-500/10", "border", "border-red-500/50", "text-red-400");
+                msgDiv.innerHTML = `<i class="fas fa-exclamation-circle mr-2"></i>${message}`;
+            } else {
+                msgDiv.classList.add("bg-green-500/10", "border", "border-green-500/50", "text-green-400");
+                msgDiv.innerHTML = `<i class="fas fa-check-circle mr-2"></i>${message}`;
+            }
+        }
+
+        window.onload = function () {
+            document.querySelectorAll("input").forEach(input => input.value = "");
+        };
+
+        document.getElementById("adminLoginForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            const username = document.getElementById("adminUsername").value.trim();
+            const password = document.getElementById("adminPassword").value.trim();
+            const btn = document.getElementById("submitBtn");
+
+            // Hide previous message
+            const msgDiv = document.getElementById('loginMessage');
+            msgDiv.classList.add('hidden');
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Authenticating...</span>';
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+            try {
+                const response = await fetch("/api/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    // Save token + role (shared for admin/finance/canteen)
+                    sessionStorage.setItem("ADMIN_TOKEN", data.token);
+                    sessionStorage.setItem("ADMIN_ROLE",  data.role);
+
+                    // Security users also need SECURITY_AUTH for security-verify.html guard
+                    if (data.role === "security") {
+                        sessionStorage.setItem("SECURITY_AUTH",  "true");
+                        sessionStorage.setItem("SECURITY_TOKEN", data.token);
+                        sessionStorage.setItem("SECURITY_ID",    data.username.toUpperCase());
+                    }
+
+                    showToast('Login successful!', 'success');
+
+                    setTimeout(() => {
+                        if (data.role === "admin") {
+                            window.location.href = "admin-dashboard.html";
+                        } else if (data.role === "finance") {
+                            window.location.href = "finance-dashboard.html";
+                        } else if (data.role === "canteen") {
+                            window.location.href = "canteen-dashboard.html";
+                        } else if (data.role === "security") {
+                            window.location.href = "security-verify.html";
+                        } else {
+                            showToast("Unknown role. Contact admin.");
+                            resetButton(btn);
+                        }
+                    }, 600);
+
+                } else {
+                    showToast(data.error || data.message || "Invalid credentials");
+                    resetButton(btn);
+                }
+
+            } catch (error) {
+                showToast("Server error. Ensure backend is running.");
+                resetButton(btn);
+            }
+        });
+
+        function resetButton(btn) {
+            btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> <span>Login</span>';
+            btn.disabled = false;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        }
+    </script>
+
+</body>
+
+</html>

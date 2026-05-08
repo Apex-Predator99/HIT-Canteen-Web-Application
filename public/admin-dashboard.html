@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard | HIT Canteen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="HIT Canteen administration panel – manage all system users.">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+// Guard: admin only
+if (sessionStorage.getItem("ADMIN_ROLE") !== "admin") {
+    window.location.replace("admin-login.html");
+}
+tailwind.config = {
+    theme: {
+        extend: {
+            fontFamily: { sans: ['Inter','sans-serif'], heading: ['Montserrat','sans-serif'] },
+            colors: {
+                adm: { 400:'#fb923c', 500:'#f97316', 600:'#ea580c' },
+                navy: { 800:'#0f172a', 900:'#020617' }
+            }
+        }
+    }
+}
+</script>
+<style>
+body { background: linear-gradient(135deg,#020617 0%,#1a0f0a 100%); }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.fade-in { animation: fadeIn 0.25s ease forwards; }
+.scrollbar-hide::-webkit-scrollbar { display:none; }
+</style>
+</head>
+
+<body class="text-slate-100 min-h-screen flex flex-col font-sans">
+
+<!-- Header -->
+<header class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-adm-500 to-rose-700 flex items-center justify-center shadow-lg shadow-adm-500/20">
+                <i class="fas fa-user-shield text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-heading font-bold text-lg text-white tracking-wide">Administration Panel</h1>
+                <span class="text-[10px] text-adm-400 font-medium tracking-wider uppercase">System User Management</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="exportToCSV()" class="flex items-center gap-2 bg-slate-800 hover:bg-green-700 text-slate-300 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700">
+                <i class="fas fa-file-csv"></i> <span class="hidden sm:inline">Export CSV</span>
+            </button>
+            <button onclick="exportToPDF()" class="flex items-center gap-2 bg-slate-800 hover:bg-adm-600 text-slate-300 hover:text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700">
+                <i class="fas fa-file-pdf"></i> <span class="hidden sm:inline">Export PDF</span>
+            </button>
+            <button onclick="logout()" class="flex items-center gap-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-red-500/20">
+                <i class="fas fa-sign-out-alt"></i> <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- Toast -->
+<div id="toast-container" class="fixed top-24 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-full max-w-sm pointer-events-none"></div>
+
+<!-- Modal backdrop -->
+<div id="modalBackdrop" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden items-center justify-center">
+    <div id="modalBox" class="bg-slate-900 border border-slate-700 rounded-2xl p-8 w-full max-w-md shadow-2xl mx-4">
+        <h3 id="modalTitle" class="font-heading font-bold text-lg text-white mb-6"></h3>
+        <div class="space-y-4">
+            <div id="regRow" class="space-y-1">
+                <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Registration Number</label>
+                <input id="mReg" placeholder="e.g. H240277N" autocomplete="off"
+                    class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-adm-500 transition-all uppercase">
+                <p class="text-[10px] text-slate-500">Required for student role (format: H240277N)</p>
+            </div>
+            <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Username</label>
+                <input id="mUsername" placeholder="Enter username" autocomplete="off"
+                    class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-adm-500 transition-all">
+            </div>
+            <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Password <span id="pwdHint" class="text-slate-500 normal-case">(leave blank to keep current)</span></label>
+                <input id="mPassword" type="password" placeholder="Enter password" autocomplete="off"
+                    class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-adm-500 transition-all">
+            </div>
+            <div class="space-y-1">
+                <label class="block text-xs font-medium text-slate-400 uppercase tracking-wider">Role</label>
+                <select id="mRole" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-adm-500 transition-all">
+                    <option value="">-- Select Role --</option>
+                    <option value="student">Student</option>
+                    <option value="finance">Finance</option>
+                    <option value="canteen">Canteen</option>
+                    <option value="security">Security</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+        </div>
+        <div id="modalMsg" class="hidden mt-4 text-sm p-3 rounded-xl border"></div>
+        <div class="flex gap-3 mt-6">
+            <button onclick="closeModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-sm font-medium transition-colors">
+                Cancel
+            </button>
+            <button id="modalSaveBtn" onclick="saveUser()"
+                class="flex-1 bg-adm-600 hover:bg-adm-500 text-white py-2.5 rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2">
+                <i class="fas fa-save"></i> Save
+            </button>
+        </div>
+    </div>
+</div>
+
+<main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+    <!-- Stats row -->
+    <div id="statsRow" class="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-8">
+        <div class="bg-slate-800/60 rounded-2xl border border-slate-700 p-4 text-center">
+            <i class="fas fa-users text-adm-400 text-xl mb-1 block"></i>
+            <div id="statTotal" class="text-2xl font-bold text-white">—</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-1">Total Users</div>
+        </div>
+        <div class="bg-slate-800/60 rounded-2xl border border-slate-700 p-4 text-center">
+            <i class="fas fa-user-graduate text-green-400 text-xl mb-1 block"></i>
+            <div id="statStudent" class="text-2xl font-bold text-white">—</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-1">Students</div>
+        </div>
+        <div class="bg-slate-800/60 rounded-2xl border border-slate-700 p-4 text-center">
+            <i class="fas fa-calculator text-purple-400 text-xl mb-1 block"></i>
+            <div id="statFinance" class="text-2xl font-bold text-white">—</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-1">Finance</div>
+        </div>
+        <div class="bg-slate-800/60 rounded-2xl border border-slate-700 p-4 text-center">
+            <i class="fas fa-shield-halved text-blue-400 text-xl mb-1 block"></i>
+            <div id="statSecurity" class="text-2xl font-bold text-white">—</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-1">Security</div>
+        </div>
+        <div class="bg-slate-800/60 rounded-2xl border border-slate-700 p-4 text-center">
+            <i class="fas fa-utensils text-yellow-400 text-xl mb-1 block"></i>
+            <div id="statCanteen" class="text-2xl font-bold text-white">—</div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-1">Canteen</div>
+        </div>
+    </div>
+
+    <!-- Users Table Card -->
+    <div class="bg-slate-800/40 backdrop-blur-sm rounded-2xl border border-slate-700 shadow-xl">
+        <div class="flex flex-wrap justify-between items-center p-6 border-b border-slate-700/50 gap-3">
+            <h2 class="font-heading font-bold text-lg text-white flex items-center gap-2">
+                <i class="fas fa-table text-adm-400"></i> User Directory
+            </h2>
+            <div class="flex gap-2 flex-wrap">
+                <!-- Search -->
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                    <input id="searchInput" oninput="filterTable()" placeholder="Search users..."
+                        class="pl-8 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-adm-500 transition-all w-40">
+                </div>
+                <select id="roleFilter" onchange="filterTable()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-300 focus:outline-none focus:ring-2 focus:ring-adm-500">
+                    <option value="">All Roles</option>
+                    <option value="admin">Admin</option>
+                    <option value="finance">Finance</option>
+                    <option value="canteen">Canteen</option>
+                    <option value="security">Security</option>
+                    <option value="student">Student</option>
+                </select>
+                <button onclick="loadUsers()" class="bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-2 rounded-lg text-xs font-medium transition-colors border border-slate-600 flex items-center gap-1">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button onclick="openCreateModal()" class="bg-adm-600 hover:bg-adm-500 text-white px-4 py-2 rounded-lg text-xs font-semibold transition-colors flex items-center gap-2">
+                    <i class="fas fa-plus"></i> Add User
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Header -->
+        <div class="hidden sm:grid grid-cols-12 gap-2 px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-700/50">
+            <div class="col-span-5">Reg # / Username</div>
+            <div class="col-span-2 text-center">Role</div>
+            <div class="col-span-2 text-center">Created</div>
+            <div class="col-span-3 text-center">Actions</div>
+        </div>
+
+        <!-- Table Body -->
+        <div id="printArea">
+            <ul id="userList" class="divide-y divide-slate-700/30 scrollbar-hide max-h-[520px] overflow-y-auto">
+                <li class="p-8 text-center text-slate-500 text-sm">
+                    <i class="fas fa-spinner fa-spin text-2xl mb-3 block"></i> Loading users...
+                </li>
+            </ul>
+        </div>
+    </div>
+
+</main>
+
+<script>
+const token = () => sessionStorage.getItem("ADMIN_TOKEN");
+
+// ── Toast ──────────────────────────────────────────
+function showToast(message, type = 'info') {
+    const c = document.getElementById('toast-container');
+    const colors = { error:'bg-red-500/10 border-red-500/50 text-red-200', success:'bg-green-500/10 border-green-500/50 text-green-200', info:'bg-blue-500/10 border-blue-500/50 text-blue-200' };
+    const icons  = { error:'fa-exclamation-circle text-red-400', success:'fa-check-circle text-green-400', info:'fa-info-circle text-blue-400' };
+    const t = document.createElement('div');
+    t.className = `transform transition-all duration-300 translate-y-[-100%] opacity-0 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-3 pointer-events-auto ${colors[type]||colors.info}`;
+    t.innerHTML = `<i class="fas ${icons[type]||icons.info}"></i><span class="text-sm font-medium">${message}</span>`;
+    c.appendChild(t);
+    requestAnimationFrame(() => t.classList.remove('translate-y-[-100%]','opacity-0'));
+    setTimeout(() => { t.classList.add('opacity-0','scale-95'); setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+function logout() {
+    sessionStorage.clear();
+    window.location.href = "admin-login.html";
+}
+
+// ── Role Badge ─────────────────────────────────────
+const roleColors = {
+    admin:    'bg-adm-500/20 text-adm-300 border-adm-500/40',
+    finance:  'bg-purple-500/20 text-purple-300 border-purple-500/40',
+    canteen:  'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
+    security: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+    student:  'bg-green-500/20 text-green-300 border-green-500/40'
+};
+function roleBadge(role) {
+    const cls = roleColors[role] || 'bg-slate-500/20 text-slate-300 border-slate-500/40';
+    return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${cls}">${role}</span>`;
+}
+
+// ── Load Users ─────────────────────────────────────
+let allUsers = [];
+
+async function loadUsers() {
+    const list = document.getElementById('userList');
+    list.innerHTML = '<li class="p-8 text-center text-slate-500 text-sm"><i class="fas fa-spinner fa-spin text-2xl mb-3 block"></i> Loading...</li>';
+    try {
+        const res = await fetch("/api/auth/users", {
+            headers: { "Authorization": "Bearer " + token() }
+        });
+        if (res.status === 401 || res.status === 403) {
+            showToast("Session expired. Please login again.", "error");
+            setTimeout(logout, 1500);
+            return;
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load users");
+        allUsers = data;
+        updateStats(data);
+        renderUsers(data);
+    } catch (err) {
+        list.innerHTML = `<li class="p-6 text-center text-red-400 text-sm"><i class="fas fa-exclamation-triangle mr-2"></i>${err.message}</li>`;
+    }
+}
+
+function updateStats(users) {
+    document.getElementById('statTotal').innerText = users.length;
+    document.getElementById('statStudent').innerText = users.filter(u => u.role === 'student').length;
+    document.getElementById('statFinance').innerText = users.filter(u => u.role === 'finance').length;
+    document.getElementById('statSecurity').innerText = users.filter(u => u.role === 'security').length;
+    document.getElementById('statCanteen').innerText = users.filter(u => u.role === 'canteen').length;
+}
+
+function renderUsers(users) {
+    const list = document.getElementById('userList');
+    if (!users.length) {
+        list.innerHTML = '<li class="p-8 text-center text-slate-500 text-sm">No users found.</li>';
+        return;
+    }
+    list.innerHTML = users.map(u => {
+        const created = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—';
+        // Display: registrationNumber if student, otherwise the username (preserve original case)
+        const displayId = u.registrationNumber ? u.registrationNumber : u.username;
+        return `
+        <li class="px-6 py-3 hover:bg-slate-800/60 transition-colors flex flex-col sm:grid sm:grid-cols-12 gap-2 items-center fade-in">
+            <div class="col-span-5 text-xs font-mono font-bold text-adm-300 sm:text-left w-full">
+                ${displayId}
+            </div>
+            <div class="col-span-2 text-center">${roleBadge(u.role)}</div>
+            <div class="col-span-2 text-center text-[10px] text-slate-400">${created}</div>
+            <div class="col-span-3 flex justify-center gap-2">
+                <button onclick="openEditModal('${u._id}','${u.username}','${u.role}','${u.registrationNumber||''}')"
+                    class="bg-slate-700 hover:bg-adm-600 text-white p-1.5 rounded-lg transition-colors text-xs" title="Edit">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button onclick="deleteUser('${u._id}','${u.username}')"
+                    class="bg-slate-700 hover:bg-red-500 text-white p-1.5 rounded-lg transition-colors text-xs" title="Delete">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
+        </li>`;
+    }).join('');
+}
+
+function filterTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const role = document.getElementById('roleFilter').value;
+    const filtered = allUsers.filter(u => {
+        const matchQ = !q || u.username.toLowerCase().includes(q) || (u.registrationNumber||'').toLowerCase().includes(q);
+        const matchRole = !role || u.role === role;
+        return matchQ && matchRole;
+    });
+    renderUsers(filtered);
+}
+
+// ── Modal ──────────────────────────────────────────
+let editingUserId = null;
+
+function openModal() {
+    document.getElementById('modalBackdrop').classList.remove('hidden');
+    document.getElementById('modalBackdrop').classList.add('flex');
+    document.getElementById('modalMsg').classList.add('hidden');
+    document.getElementById('mReg').value = '';
+    document.getElementById('mUsername').value = '';
+    document.getElementById('mPassword').value = '';
+    document.getElementById('mRole').value = '';
+}
+function closeModal() {
+    document.getElementById('modalBackdrop').classList.add('hidden');
+    document.getElementById('modalBackdrop').classList.remove('flex');
+    editingUserId = null;
+}
+
+function openCreateModal() {
+    editingUserId = null;
+    document.getElementById('modalTitle').innerText = 'Create New User';
+    document.getElementById('pwdHint').classList.add('hidden');
+    document.getElementById('regRow').classList.remove('hidden');
+    openModal();
+}
+
+function openEditModal(id, username, role, reg) {
+    editingUserId = id;
+    document.getElementById('modalTitle').innerText = 'Edit User';
+    document.getElementById('pwdHint').classList.remove('hidden');
+    document.getElementById('regRow').classList.remove('hidden');
+    document.getElementById('mReg').value = reg || '';
+    document.getElementById('mUsername').value = username;
+    document.getElementById('mRole').value = role;
+    document.getElementById('mPassword').value = '';
+    openModal();
+}
+
+function showModalMsg(msg, type='error') {
+    const d = document.getElementById('modalMsg');
+    d.classList.remove('hidden','bg-red-500/10','border-red-500/50','text-red-400','bg-green-500/10','border-green-500/50','text-green-400');
+    if (type === 'error') d.classList.add('bg-red-500/10','border-red-500/50','text-red-400');
+    else d.classList.add('bg-green-500/10','border-green-500/50','text-green-400');
+    d.innerHTML = `<i class="fas ${type==='error'?'fa-exclamation-circle':'fa-check-circle'} mr-2"></i>${msg}`;
+}
+
+async function saveUser() {
+    const reg      = document.getElementById('mReg').value.trim().toUpperCase();
+    const username = document.getElementById('mUsername').value.trim();
+    const password = document.getElementById('mPassword').value;
+    const role     = document.getElementById('mRole').value;
+
+    if (!username || !role) return showModalMsg("Username and role are required");
+    if (!editingUserId && !password) return showModalMsg("Password is required for new users");
+
+    // Validate student reg format
+    if (role === 'student') {
+        const regRegex = /^H\d{6}[A-Z]$/i;
+        if (!reg || !regRegex.test(reg))
+            return showModalMsg("Student reg must match format: H240277N");
+    }
+
+    const btn = document.getElementById('modalSaveBtn');
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    btn.disabled = true;
+
+    try {
+        let res, data;
+        if (editingUserId) {
+            // Edit
+            const body = { username, role };
+            if (password) body.password = password;
+            if (reg) body.registrationNumber = reg;
+            res = await fetch(`/api/auth/users/${editingUserId}`, {
+                method: "PUT",
+                headers: { "Content-Type":"application/json", "Authorization":"Bearer " + token() },
+                body: JSON.stringify(body)
+            });
+        } else {
+            // Create
+            res = await fetch("/api/auth/users", {
+                method: "POST",
+                headers: { "Content-Type":"application/json", "Authorization":"Bearer " + token() },
+                body: JSON.stringify({ registrationNumber: reg, username, password, role })
+            });
+        }
+        data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Operation failed");
+
+        showToast(editingUserId ? "User updated successfully" : "User created successfully", "success");
+        closeModal();
+        loadUsers();
+    } catch (err) {
+        showModalMsg(err.message);
+    } finally {
+        btn.innerHTML = '<i class="fas fa-save"></i> Save';
+        btn.disabled = false;
+    }
+}
+
+// ── Role changes hide/show reg ────────────────────
+document.getElementById('mRole').addEventListener('change', function() {
+    document.getElementById('regRow').classList.toggle('hidden', this.value !== 'student');
+});
+
+async function deleteUser(id, username) {
+    if (!confirm(`Permanently delete user "${username}"?\n\nThis cannot be undone.`)) return;
+    try {
+        const res = await fetch(`/api/auth/users/${id}`, {
+            method: "DELETE",
+            headers: { "Authorization": "Bearer " + token() }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Delete failed");
+        showToast(`User "${username}" deleted`, "success");
+        loadUsers();
+    } catch (err) {
+        showToast(err.message, "error");
+    }
+}
+
+// ── PDF Export ────────────────────────────────────
+function exportToPDF() {
+    if (!allUsers.length) return showToast("No users to export", "error");
+
+    const date = new Date().toISOString().slice(0, 10);
+    const rows = allUsers.map(u => {
+        const created = u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—';
+        const displayId = u.registrationNumber || u.username;
+        const roleUpper = (u.role || '').toUpperCase();
+        return `<tr>
+            <td style="padding:8px 12px;border:1px solid #cbd5e1;font-family:monospace;font-weight:700;color:#1e293b;">${displayId}</td>
+            <td style="padding:8px 12px;border:1px solid #cbd5e1;color:#374151;">${u.username}</td>
+            <td style="padding:8px 12px;border:1px solid #cbd5e1;text-align:center;">
+                <span style="display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:11px;
+                    background:${roleBgColor(u.role)};color:${roleTextColor(u.role)};border:1px solid ${roleBorderColor(u.role)};">
+                    ${roleUpper}
+                </span>
+            </td>
+            <td style="padding:8px 12px;border:1px solid #cbd5e1;text-align:center;color:#374151;">${created}</td>
+        </tr>`;
+    }).join('');
+
+    const html = `
+    <div style="font-family:Inter,Arial,sans-serif;background:#fff;padding:24px;color:#1e293b;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:2px solid #f97316;">
+            <div>
+                <h1 style="margin:0;font-size:20px;font-weight:700;color:#1e293b;">HIT Canteen — Admin User Report</h1>
+                <p style="margin:4px 0 0;font-size:12px;color:#64748b;">Generated: ${new Date().toLocaleString()}</p>
+            </div>
+            <div style="background:#f97316;color:#fff;padding:6px 14px;border-radius:8px;font-weight:700;font-size:13px;">
+                ADMIN_Users_${date}
+            </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+                <tr style="background:#f97316;">
+                    <th style="padding:10px 12px;border:1px solid #ea580c;text-align:left;color:#fff;font-weight:700;">Reg # / Username</th>
+                    <th style="padding:10px 12px;border:1px solid #ea580c;text-align:left;color:#fff;font-weight:700;">Login Username</th>
+                    <th style="padding:10px 12px;border:1px solid #ea580c;text-align:center;color:#fff;font-weight:700;">Role</th>
+                    <th style="padding:10px 12px;border:1px solid #ea580c;text-align:center;color:#fff;font-weight:700;">Created</th>
+                </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+        </table>
+        <p style="margin-top:16px;font-size:11px;color:#94a3b8;text-align:right;">Total users: ${allUsers.length}</p>
+    </div>`;
+
+    const el = document.createElement('div');
+    el.innerHTML = html;
+    document.body.appendChild(el);
+
+    html2pdf().set({
+        margin: 0.4,
+        filename: `Admin_Users_${date}.pdf`,
+        image: { type: 'jpeg', quality: 0.99 },
+        html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+    }).from(el).save().then(() => {
+        document.body.removeChild(el);
+        showToast("PDF exported successfully!", "success");
+    });
+}
+
+function roleBgColor(role) {
+    return { admin:'#fed7aa', finance:'#e9d5ff', canteen:'#fef08a', security:'#bfdbfe', student:'#bbf7d0' }[role] || '#e2e8f0';
+}
+function roleTextColor(role) {
+    return { admin:'#9a3412', finance:'#6b21a8', canteen:'#713f12', security:'#1e3a5f', student:'#14532d' }[role] || '#1e293b';
+}
+function roleBorderColor(role) {
+    return { admin:'#f97316', finance:'#a855f7', canteen:'#eab308', security:'#3b82f6', student:'#22c55e' }[role] || '#94a3b8';
+}
+
+function exportToCSV() {
+    if (!allUsers.length) return showToast("No users to export", "error");
+    const date = new Date().toISOString().slice(0, 10);
+    const header = ['Reg/Username', 'Login Username', 'Role', 'Created'];
+    const rows = allUsers.map(u => [
+        u.registrationNumber || u.username,
+        u.username,
+        u.role,
+        u.createdAt ? new Date(u.createdAt).toLocaleDateString() : ''
+    ]);
+    const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Admin_Users_${date}.csv`;
+    link.click();
+    showToast("CSV exported!", "success");
+}
+
+// Close modal on backdrop click
+document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('modalBackdrop')) closeModal();
+});
+
+// ── Init ──────────────────────────────────────────
+document.addEventListener("DOMContentLoaded", loadUsers);
+</script>
+</body>
+</html>

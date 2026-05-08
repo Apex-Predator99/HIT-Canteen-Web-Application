@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Login | HIT Canteen</title>
+    <meta name="description" content="HIT Canteen Security personnel login portal.">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter','sans-serif'], heading: ['Montserrat','sans-serif'] },
+                    colors: { navy: { 800: '#0f172a', 900: '#020617' } }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="bg-navy-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-blue-500 selection:text-white">
+
+    <header class="fixed top-0 w-full z-50 bg-navy-900/80 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-700 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                    <i class="fas fa-shield-halved text-white text-lg"></i>
+                </div>
+                <div class="hidden sm:block">
+                    <h1 class="font-heading font-bold text-sm leading-tight text-transparent bg-clip-text bg-gradient-to-r from-slate-100 to-slate-300">
+                        HARARE INSTITUTE OF TECHNOLOGY
+                    </h1>
+                    <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Security Verification Portal</span>
+                </div>
+            </div>
+            <a href="index.html" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700">
+                <i class="fas fa-home"></i> <span>Home</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center relative px-4 pt-20">
+
+        <div class="w-full max-w-md bg-slate-800/80 backdrop-blur-xl rounded-2xl border border-slate-700 p-8 sm:p-10 shadow-2xl shadow-black/50 relative z-10">
+
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 border border-blue-500/30 mb-4">
+                    <i class="fas fa-shield-halved text-2xl text-blue-400"></i>
+                </div>
+                <h2 class="font-heading font-bold text-2xl text-white mb-2">Security Login</h2>
+                <p class="text-slate-400 text-sm">Authorized security personnel only.</p>
+            </div>
+
+            <form id="securityLoginForm" autocomplete="off" class="space-y-6">
+
+                <div class="space-y-2">
+                    <label for="securityUsername" class="block text-sm font-medium text-slate-300">Username</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-id-badge text-slate-500 text-sm"></i>
+                        </div>
+                        <input type="text" id="securityUsername" required autocomplete="off"
+                            class="block w-full pl-10 pr-3 py-3 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                            placeholder="Enter your username">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="securityPassword" class="block text-sm font-medium text-slate-300">Password</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-lock text-slate-500 text-sm"></i>
+                        </div>
+                        <input type="password" id="securityPassword" required autocomplete="off"
+                            class="block w-full pl-10 pr-10 py-3 bg-slate-900 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                            placeholder="Enter your password">
+                        <button type="button" onclick="togglePwd()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 transition-colors" tabindex="-1">
+                            <i id="secEyeIcon" class="fas fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="loginMessage" class="hidden text-center text-sm font-medium p-3 rounded-xl border transition-all"></div>
+
+                <button type="submit" id="submitBtn"
+                    class="w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2">
+                    <i class="fas fa-shield-halved"></i> <span>Login</span>
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <footer class="border-t border-slate-800 py-6 text-center">
+        <p class="text-slate-500 text-sm">&copy; 2026 HIT &bull; Security Access Module</p>
+    </footer>
+
+<script>
+function togglePwd() {
+    const pw = document.getElementById('securityPassword');
+    const icon = document.getElementById('secEyeIcon');
+    if (pw.type === 'password') {
+        pw.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+        pw.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+}
+
+function showMsg(message, type = 'error') {
+    const d = document.getElementById('loginMessage');
+    d.classList.remove('hidden','bg-red-500/10','border-red-500/50','text-red-400',
+                        'bg-green-500/10','border-green-500/50','text-green-400');
+    if (type === 'error') {
+        d.classList.add('bg-red-500/10','border-red-500/50','text-red-400');
+        d.innerHTML = `<i class="fas fa-exclamation-circle mr-2"></i>${message}`;
+    } else {
+        d.classList.add('bg-green-500/10','border-green-500/50','text-green-400');
+        d.innerHTML = `<i class="fas fa-check-circle mr-2"></i>${message}`;
+    }
+}
+
+window.onload = () => document.querySelectorAll("input").forEach(i => i.value = "");
+
+document.getElementById("securityLoginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const username = document.getElementById("securityUsername").value.trim().toLowerCase();
+    const password = document.getElementById("securityPassword").value;
+    const btn = document.getElementById("submitBtn");
+
+    if (!username || !password) return showMsg("Username and password are required");
+
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Authenticating...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.success && data.role === "security") {
+            showMsg("Access Granted. Initializing...", "success");
+            sessionStorage.setItem("SECURITY_AUTH", "true");
+            sessionStorage.setItem("SECURITY_TOKEN", data.token);
+            sessionStorage.setItem("SECURITY_ID", username.toUpperCase());
+            setTimeout(() => window.location.href = "security-verify.html", 800);
+        } else if (data.success && data.role !== "security") {
+            showMsg("Access denied: not a security account");
+            btn.innerHTML = '<i class="fas fa-shield-halved"></i> <span>Login</span>';
+            btn.disabled = false;
+            document.getElementById("securityPassword").value = "";
+        } else {
+            showMsg(data.error || "Invalid username or password");
+            btn.innerHTML = '<i class="fas fa-shield-halved"></i> <span>Login</span>';
+            btn.disabled = false;
+            document.getElementById("securityPassword").value = "";
+        }
+    } catch {
+        showMsg("Server error. Ensure backend is running.");
+        btn.innerHTML = '<i class="fas fa-shield-halved"></i> <span>Login</span>';
+        btn.disabled = false;
+    }
+});
+</script>
+</body>
+</html>

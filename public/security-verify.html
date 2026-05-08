@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Verification | HIT Canteen</title>
+    <script>
+        (function () {
+            if (sessionStorage.getItem("SECURITY_AUTH") !== "true") {
+                window.location.replace("security-login.html");
+            }
+        })();
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Montserrat', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        shield: { 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb' },
+                        navy: { 800: '#0f172a', 900: '#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        @keyframes scan {
+            0%   { top: 10%; }
+            100% { top: 90%; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.3s ease forwards; }
+        .scan-line {
+            position: absolute;
+            left: 8%;
+            width: 84%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #60a5fa, transparent);
+            box-shadow: 0 0 8px #60a5fa;
+            animation: scan 1.6s ease-in-out infinite alternate;
+        }
+        /* Hide all html5-qrcode default UI */
+        #qr-reader > img,
+        #qr-reader__status_span,
+        #qr-reader__camera_selection,
+        #qr-reader__dashboard_section_swaplink,
+        #html5-qrcode-button-camera-permission,
+        #html5-qrcode-button-camera-stop,
+        #html5-qrcode-button-camera-start,
+        #qr-reader__header_message,
+        #qr-reader__filescan_input,
+        #qr-reader__dashboard { display: none !important; }
+        #qr-reader {
+            width: 100% !important;
+            border: none !important;
+            background: transparent !important;
+        }
+        #qr-reader video {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover;
+            border-radius: 0.5rem;
+        }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+        /* Camera state badge */
+        #camStateBadge {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body class="bg-navy-900 text-slate-100 min-h-screen flex flex-col font-sans pb-20 sm:pb-0">
+
+    <header class="sticky top-0 z-50 bg-navy-900/90 backdrop-blur-md border-b-2 border-shield-500/50 shadow-sm" id="verifyHeader">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-shield-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-shield-500/20">
+                    <i class="fas fa-shield-halved text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-heading font-bold text-lg leading-tight text-white tracking-wide">Security Scanner</h1>
+                    <span class="text-[10px] text-slate-400 font-medium tracking-wider uppercase font-mono">Terminal Active</span>
+                </div>
+            </div>
+            <button id="logoutBtn" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-lg text-sm font-medium transition-colors border border-slate-700 hover:border-red-500/50 hover:text-red-400">
+                <i class="fas fa-power-off"></i> <span class="hidden sm:inline">Logout</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-sm pointer-events-none"></div>
+
+    <main class="flex-grow max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 relative z-10 items-start">
+
+        <!-- CAMERA PANEL -->
+        <div class="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl relative overflow-hidden group w-full max-w-md mx-auto lg:max-w-none">
+            <div class="absolute inset-0 bg-gradient-to-br from-shield-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <h3 class="font-heading font-bold text-lg text-white mb-4 flex items-center justify-center gap-2 border-b border-slate-700/50 pb-3">
+                <i class="fas fa-video text-shield-400"></i> Optical Scanner
+            </h3>
+
+            <!-- Camera viewport -->
+            <div class="relative w-full aspect-square bg-slate-900 rounded-xl border-2 border-dashed border-slate-600 overflow-hidden mb-6 flex items-center justify-center transition-colors" id="cameraViewport">
+
+                <!-- State badge -->
+                <span id="camStateBadge" class="bg-slate-700/90 text-slate-300 border border-slate-600 hidden"></span>
+
+                <!-- Idle placeholder -->
+                <div id="cameraPlaceholder" class="flex flex-col items-center text-slate-500 z-10">
+                    <i class="fas fa-camera text-3xl mb-2"></i>
+                    <span class="font-mono text-sm uppercase tracking-widest">Initializing...</span>
+                </div>
+
+                <!-- Permission denied state -->
+                <div id="permDenied" class="hidden flex-col items-center text-center text-red-400 z-10 px-4">
+                    <i class="fas fa-ban text-4xl mb-3"></i>
+                    <p class="font-mono text-sm uppercase tracking-widest mb-3">Camera Blocked</p>
+                    <p class="text-xs text-slate-400 mb-4">Allow camera access in browser settings then click Retry.</p>
+                    <button id="retryBtn" class="bg-shield-600 hover:bg-shield-500 text-white text-xs font-bold px-5 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-redo mr-1"></i> Retry
+                    </button>
+                </div>
+
+                <!-- QR reader target -->
+                <div id="qr-reader" class="absolute inset-0 hidden"></div>
+
+                <!-- Corner markers + scan line overlay -->
+                <div class="absolute inset-0 hidden pointer-events-none z-10" id="scanOverlay">
+                    <div class="absolute top-4 left-4 w-8 h-8 border-t-4 border-l-4 border-shield-400 rounded-tl-sm"></div>
+                    <div class="absolute top-4 right-4 w-8 h-8 border-t-4 border-r-4 border-shield-400 rounded-tr-sm"></div>
+                    <div class="absolute bottom-4 left-4 w-8 h-8 border-b-4 border-l-4 border-shield-400 rounded-bl-sm"></div>
+                    <div class="absolute bottom-4 right-4 w-8 h-8 border-b-4 border-r-4 border-shield-400 rounded-br-sm"></div>
+                    <div class="scan-line"></div>
+                </div>
+            </div>
+
+            <button id="scanBtn"
+                class="w-full bg-shield-600 hover:bg-shield-500 text-white font-bold py-4 px-6 rounded-xl transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-shield-500 shadow-lg shadow-shield-500/20 flex items-center justify-center gap-3 text-base font-mono uppercase tracking-wider">
+                <i class="fas fa-qrcode"></i> Initiate Scan
+            </button>
+        </div>
+
+        <!-- RESULTS PANEL -->
+        <div class="bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-700 p-6 shadow-xl h-full flex flex-col font-mono relative overflow-hidden group w-full max-w-md mx-auto lg:max-w-none">
+            <h3 class="font-heading font-bold text-lg text-white mb-4 flex items-center justify-between border-b border-slate-700/50 pb-3 font-sans">
+                <span class="flex items-center gap-2"><i class="fas fa-terminal text-slate-400"></i> Verification Log</span>
+                <span class="text-xs bg-slate-900 px-2 py-1 rounded text-slate-400 font-mono">SEC-TERMINAL-01</span>
+            </h3>
+
+            <!-- Status indicator -->
+            <div id="resultStatus"
+                class="w-full py-4 text-center rounded-xl font-bold uppercase tracking-widest bg-slate-900 border-2 border-slate-700 text-slate-400 mb-6 flex items-center justify-center gap-2 transition-all duration-300 shadow-inner">
+                <i class="fas fa-circle-notch fa-spin"></i> Awaiting Scan...
+            </div>
+
+            <!-- Details list -->
+            <ul id="resultDetails"
+                class="space-y-4 flex-grow bg-slate-900/50 border border-slate-700/50 rounded-xl p-5 mb-6 text-sm text-slate-300 font-sans scrollbar-hide overflow-y-auto">
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">STUDENT</span><span class="font-bold text-white">—</span></li>
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">REG #</span><span class="font-bold text-white">—</span></li>
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">ORDER #</span><span class="font-bold text-white">—</span></li>
+                <li class="flex justify-between border-b border-slate-700 pb-2 flex-col gap-1"><span class="text-slate-500">ITEMS</span><span class="font-bold text-white text-right">—</span></li>
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">TOTAL</span><span class="font-bold text-white">—</span></li>
+                <li class="flex justify-between"><span class="text-slate-500">TIME</span><span class="font-bold text-white">—</span></li>
+            </ul>
+
+            <!-- Manual entry fallback -->
+            <div class="mt-auto">
+                <button id="manualBtn"
+                    class="w-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium py-3 px-4 rounded-xl transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-slate-500 border border-slate-600 flex justify-center items-center gap-2 font-sans">
+                    <i class="fas fa-keyboard"></i> Override / Manual Entry
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+    // ── Logout ─────────────────────────────────────────
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+        stopScanner(false).finally(() => {
+            sessionStorage.removeItem("SECURITY_AUTH");
+            sessionStorage.removeItem("SECURITY_TOKEN");
+            sessionStorage.removeItem("SECURITY_ID");
+            window.location.href = "security-login.html";
+        });
+    });
+
+    // ── Toast ──────────────────────────────────────────
+    function showToast(msg, type = 'info') {
+        const c = document.getElementById('toast-container');
+        const colors = {
+            error:   'bg-red-500/10 border-red-500/50 text-red-200',
+            success: 'bg-green-500/10 border-green-500/50 text-green-200',
+            info:    'bg-blue-500/10 border-blue-500/50 text-blue-200'
+        };
+        const icons = {
+            error:   'fa-exclamation-circle text-red-400',
+            success: 'fa-check-circle text-green-400',
+            info:    'fa-info-circle text-blue-400'
+        };
+        const t = document.createElement('div');
+        t.className = `transform transition-all duration-300 translate-y-[-100%] opacity-0 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-3 ${colors[type] || colors.info}`;
+        t.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i><span class="text-sm font-medium">${msg}</span>`;
+        c.appendChild(t);
+        requestAnimationFrame(() => t.classList.remove('translate-y-[-100%]', 'opacity-0'));
+        setTimeout(() => { t.classList.add('opacity-0', 'scale-95'); setTimeout(() => t.remove(), 300); }, 4000);
+    }
+
+    // ── Camera state badge ─────────────────────────────
+    function setCamBadge(text, colorCls) {
+        const b = document.getElementById('camStateBadge');
+        b.className = `absolute top-2 left-1/2 -translate-x-1/2 z-20 text-[10px] font-bold tracking-widest uppercase px-3 py-1 rounded-full whitespace-nowrap border ${colorCls}`;
+        b.textContent = text;
+        b.classList.remove('hidden');
+    }
+    function hideCamBadge() {
+        document.getElementById('camStateBadge').classList.add('hidden');
+    }
+
+    // ── Audio ──────────────────────────────────────────
+    let _audioCtx = null;
+    function getAudioCtx() {
+        if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        return _audioCtx;
+    }
+    function beep(freq, dur, vol = 0.5) {
+        try {
+            const ctx = getAudioCtx();
+            if (ctx.state === 'suspended') ctx.resume();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            gain.gain.setValueAtTime(vol, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+            osc.start();
+            osc.stop(ctx.currentTime + dur);
+        } catch (e) { /* ignore */ }
+    }
+    function playSuccess() { beep(1200, 0.12); setTimeout(() => beep(1500, 0.14), 160); }
+    function playFail()    { beep(220, 0.5, 0.7); }
+
+    // ── Scanner State ──────────────────────────────────
+    let html5QrCode = null;
+    let scanning    = false;
+    let scanLocked  = false; // debounce duplicate decodes
+
+    // ── Auto-start on load ─────────────────────────────
+    document.addEventListener("DOMContentLoaded", () => {
+        html5QrCode = new Html5Qrcode("qr-reader");
+        startScanner();
+
+        document.getElementById("scanBtn").addEventListener("click", async () => {
+            if (scanning) {
+                await stopScanner(true);
+            } else {
+                await startScanner();
+            }
+        });
+
+        document.getElementById("retryBtn").addEventListener("click", () => {
+            document.getElementById("permDenied").classList.add("hidden");
+            document.getElementById("cameraPlaceholder").classList.remove("hidden");
+            startScanner();
+        });
+
+        document.getElementById("manualBtn").addEventListener("click", () => {
+            const code = prompt("Enter Order Number manually (e.g. ORD123456):");
+            if (code && code.trim()) {
+                verifyOrder(code.trim().toUpperCase());
+            }
+        });
+    });
+
+    // ── Start Scanner ──────────────────────────────────
+    async function startScanner() {
+        if (scanning) return;
+
+        const btn         = document.getElementById("scanBtn");
+        const placeholder = document.getElementById("cameraPlaceholder");
+        const qrReader    = document.getElementById("qr-reader");
+        const overlay     = document.getElementById("scanOverlay");
+        const permDenied  = document.getElementById("permDenied");
+
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Starting Camera...';
+        btn.disabled  = true;
+        placeholder.classList.remove("hidden");
+        permDenied.classList.add("hidden");
+        setCamBadge('CAMERA ACTIVE', 'bg-blue-500/20 text-blue-300 border-blue-500/40');
+
+        try {
+            const cameras = await Html5Qrcode.getCameras();
+            if (!cameras || cameras.length === 0) {
+                throw new Error("NO_CAMERA");
+            }
+
+            // Prefer built-in / front camera on laptop (avoid virtual cameras)
+            let cam = cameras.find(c =>
+                c.label.toLowerCase().includes("integrated") ||
+                c.label.toLowerCase().includes("built") ||
+                c.label.toLowerCase().includes("front") ||
+                c.label.toLowerCase().includes("internal")
+            ) || cameras[0];
+
+            placeholder.classList.add("hidden");
+            qrReader.classList.remove("hidden");
+            overlay.classList.remove("hidden");
+
+            scanLocked = false;
+
+            await html5QrCode.start(
+                cam.id,
+                {
+                    fps: 15,
+                    qrbox: { width: 230, height: 230 },
+                    aspectRatio: 1.0,
+                    disableFlip: false,
+                    videoConstraints: {
+                        deviceId: { exact: cam.id },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                },
+                (decodedText) => {
+                    if (scanLocked) return;
+                    scanLocked = true;
+                    onQRDecoded(decodedText);
+                },
+                () => { /* per-frame errors – ignore */ }
+            );
+
+            scanning = true;
+            btn.innerHTML = '<i class="fas fa-stop-circle"></i> Stop Scanner';
+            btn.disabled  = false;
+            setCamBadge('SCANNING...', 'bg-shield-500/20 text-shield-300 border-shield-500/40');
+            showToast("Camera active — present QR code", "info");
+
+        } catch (err) {
+            scanning  = false;
+            scanLocked = false;
+            qrReader.classList.add("hidden");
+            overlay.classList.add("hidden");
+            btn.disabled = false;
+
+            const msg = (err.message || '').toLowerCase();
+            if (msg.includes('permission') || msg.includes('denied') || msg.includes('notallowed') || msg.includes('no_camera')) {
+                placeholder.classList.add("hidden");
+                permDenied.classList.remove("hidden");
+                btn.innerHTML = '<i class="fas fa-qrcode"></i> Initiate Scan';
+                setCamBadge('CAMERA BLOCKED', 'bg-red-500/20 text-red-300 border-red-500/40');
+                showToast("Camera access denied — check browser permissions", "error");
+            } else {
+                placeholder.classList.remove("hidden");
+                btn.innerHTML = '<i class="fas fa-qrcode"></i> Initiate Scan';
+                setCamBadge('CAMERA OFFLINE', 'bg-slate-600/40 text-slate-400 border-slate-600');
+                showToast("Camera error: " + (err.message || "Please allow webcam access"), "error");
+            }
+        }
+    }
+
+    // ── Stop Scanner ───────────────────────────────────
+    async function stopScanner(resetBtn = true) {
+        const btn         = document.getElementById("scanBtn");
+        const placeholder = document.getElementById("cameraPlaceholder");
+        const qrReader    = document.getElementById("qr-reader");
+        const overlay     = document.getElementById("scanOverlay");
+
+        try {
+            if (html5QrCode && scanning) {
+                await html5QrCode.stop();
+            }
+        } catch (e) { /* ignore */ }
+
+        scanning   = false;
+        scanLocked = false;
+
+        placeholder.classList.remove("hidden");
+        qrReader.classList.add("hidden");
+        overlay.classList.add("hidden");
+        hideCamBadge();
+
+        if (resetBtn) {
+            btn.innerHTML = '<i class="fas fa-qrcode"></i> Initiate Scan';
+            btn.disabled  = false;
+        }
+    }
+
+    // ── QR Decoded callback ────────────────────────────
+    function onQRDecoded(decodedText) {
+        stopScanner(false).then(() => {
+            setCamBadge('VERIFIED', 'bg-green-500/20 text-green-300 border-green-500/40');
+
+            let orderNumber = decodedText.trim();
+
+            // Handle "ORDER ID: ORD123" payload format
+            const m1 = decodedText.match(/ORDER\s*ID[:\s]+([A-Z0-9]+)/i);
+            if (m1) orderNumber = m1[1].trim().toUpperCase();
+
+            // Handle HIT pipe-delimited format: HIT|ORDNUM|STUDENTID|...
+            const m2 = decodedText.match(/^HIT\|([A-Z0-9]+)\|/i);
+            if (m2) orderNumber = m2[1].trim().toUpperCase();
+
+            // Restore scan button for re-scan AFTER verify completes
+            const btn = document.getElementById("scanBtn");
+            btn.innerHTML = '<i class="fas fa-qrcode"></i> Initiate Scan';
+            btn.disabled  = false;
+
+            verifyOrder(orderNumber);
+        });
+    }
+
+    // ── Verify Order ───────────────────────────────────
+    async function verifyOrder(orderNumber) {
+        if (!orderNumber) return;
+
+        const statusEl  = document.getElementById("resultStatus");
+        const detailsEl = document.getElementById("resultDetails");
+
+        statusEl.innerHTML  = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+        statusEl.className  = "w-full py-4 text-center rounded-xl font-bold uppercase tracking-widest text-slate-400 mb-6 flex items-center justify-center gap-2 border-2 border-slate-600 bg-slate-900 transition-all duration-300";
+
+        try {
+            const res  = await fetch("/api/security/verify-order", {
+                method:  "POST",
+                headers: { "Content-Type": "application/json" },
+                body:    JSON.stringify({ orderNumber })
+            });
+            const data = await res.json();
+
+            if (!data.success) {
+                playFail();
+                statusEl.innerHTML = `<i class="fas fa-times-circle"></i> ${data.message || "Invalid QR Code"}`;
+                statusEl.className = "w-full py-4 text-center rounded-xl font-bold uppercase tracking-widest text-red-400 bg-red-500/10 border-2 border-red-500 mb-6 flex items-center justify-center gap-2 transition-all duration-300 fade-in";
+                setCamBadge('INVALID QR', 'bg-red-500/20 text-red-300 border-red-500/40');
+                showToast(data.message || "Verification failed", "error");
+                return;
+            }
+
+            // SUCCESS
+            playSuccess();
+            const order     = data.order;
+            const itemsList = order.meals.map(m => `${m.quantity}× ${m.name}`).join(", ");
+            const timeStr   = new Date(order.timestamp || Date.now()).toLocaleTimeString();
+
+            statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Access Granted';
+            statusEl.className = "w-full py-4 text-center rounded-xl font-bold uppercase tracking-widest text-green-400 bg-green-500/10 border-2 border-green-500 mb-6 flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(34,197,94,0.2)] transition-all duration-300 fade-in";
+            setCamBadge('VERIFIED ✓', 'bg-green-500/20 text-green-300 border-green-500/40');
+
+            detailsEl.innerHTML = `
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">STUDENT</span><span class="font-bold text-white text-right">${order.studentName || 'N/A'}</span></li>
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">REG #</span><span class="font-bold text-white font-mono">${order.studentId}</span></li>
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">ORDER #</span><span class="font-bold text-shield-400 font-mono">${order.orderNumber}</span></li>
+                <li class="flex flex-col gap-1 border-b border-slate-700 pb-2"><span class="text-slate-500">ITEMS</span><span class="font-bold text-white text-right">${itemsList}</span></li>
+                <li class="flex justify-between border-b border-slate-700 pb-2"><span class="text-slate-500">TOTAL</span><span class="font-bold text-green-400">$${Number(order.totalAmount).toFixed(2)}</span></li>
+                <li class="flex justify-between"><span class="text-slate-500">TIME</span><span class="font-bold text-white">${timeStr}</span></li>
+            `;
+            showToast("Access granted — QR verified successfully", "success");
+
+        } catch (err) {
+            playFail();
+            statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Network Error';
+            statusEl.className = "w-full py-4 text-center rounded-xl font-bold uppercase tracking-widest text-red-400 bg-red-500/10 border-2 border-red-500 mb-6 flex items-center justify-center gap-2 transition-all duration-300";
+            showToast("Cannot reach server. Is the backend running?", "error");
+        }
+    }
+    </script>
+
+</body>
+</html>
